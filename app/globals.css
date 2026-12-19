@@ -2199,3 +2199,123 @@ a:focus-visible {
   background: #fde9ec;
   color: #9f2636;
 }
+
+/* Stop location picker */
+.stop-picker {
+  display: grid;
+  gap: 8px;
+}
+.picker-row {
+  display: flex;
+  gap: 8px;
+}
+.picker-row input {
+  flex: 1;
+  min-width: 0;
+}
+.picker-row .secondary-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.picker-results {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  max-height: 170px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  list-style: none;
+  background: #fff;
+}
+.picker-results button {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.picker-results button:hover {
+  background: #f3f1e9;
+}
+.picker-results svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.picker-map {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #e8e5da;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.picker-map .map-tiles img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  pointer-events: none;
+}
+.picker-pin {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -100%);
+  color: #c0392b;
+  filter: drop-shadow(0 2px 3px #0005);
+  pointer-events: none;
+}
+.picker-pin svg {
+  fill: #fff;
+}
+.picker-stop {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.picker-hint {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  z-index: 2;
+  margin: 0;
+  padding: 5px 10px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #fffe;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.picker-map .map-controls {
+  z-index: 3;
+}
+.picker-map .map-attribution {
+  z-index: 3;
+}

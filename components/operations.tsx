@@ -32,6 +32,7 @@ import { supabase } from '../lib/supabase';
 import { Status, TripTable } from './trips';
 import StaffDialog, { type StaffSelection } from './staff-dialog';
 import RosterUpload from './roster-upload';
+import StopPicker from './stop-picker';
 
 export type EditKind =
   | 'vehicle'
@@ -847,10 +848,12 @@ function EditDialog({
             {select('route_id', 'Route', options(data.routes), true, setRouteId)}
             {field('name', 'Stop name')}
             {field('sequence', 'Stop order', 'number', undefined, { min: 1, max: 250 })}
-            <div className="form-columns">
-              {field('lat', 'Latitude', 'number', undefined, { min: -85, max: 85, step: 'any' })}
-              {field('lng', 'Longitude', 'number', undefined, { min: -180, max: 180, step: 'any' })}
-            </div>
+            <StopPicker
+              nearby={
+                data.routes.find((item) => item.id === routeId)?.stops ??
+                data.routes.flatMap((item) => item.stops)
+              }
+            />
           </>
         )}
         {kind === 'trip' && (
