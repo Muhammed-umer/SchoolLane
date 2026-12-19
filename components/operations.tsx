@@ -414,7 +414,9 @@ export default function Operations({
           <div className="toolbar">
             {(manager
               ? (['vehicle', 'staff', 'class', 'student'] as const)
-              : (['student'] as const)
+              : profile.role === 'teacher'
+                ? (['student'] as const)
+                : []
             ).map((kind) => (
               <button key={kind} className="secondary-button" onClick={() => setEdit(kind)}>
                 <Plus size={16} />

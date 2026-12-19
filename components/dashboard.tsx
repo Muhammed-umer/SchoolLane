@@ -235,6 +235,14 @@ export default function Dashboard() {
         !['people', 'routes'].includes(item.id),
     );
 
+  // A link such as ?view=people must not open a page this role has no menu entry for.
+  const viewAllowed = nav.some((item) => item.id === view);
+  useEffect(() => {
+    if (!profile || viewAllowed) return;
+    setView('overview');
+    window.history.replaceState(null, '', '/');
+  }, [profile, viewAllowed]);
+
   function navigate(target: View) {
     const previousIndex = baseNav.findIndex((item) => item.id === view);
     const nextIndex = baseNav.findIndex((item) => item.id === target);
