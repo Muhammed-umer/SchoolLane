@@ -43,7 +43,7 @@ The product has three portal categories. Staff permissions are stored as teacher
 | --- | --- | --- |
 | Management | management | Add vehicles, classes, students, routes, stops, and dated trips. Assign students, class teachers, drivers, and attendants. Invite staff. Replace vehicles. View the fleet and school chat groups. Suspend or restore staff access and change staff roles after reassigning their responsibilities. |
 | Staff | teacher | Access assigned class rosters, add students to their classes, record boarding or absence for those students, view school fleet information, and communicate in assigned class groups. Upload a class roster file (Excel or CSV) to invite parents. |
-| Staff | attendant | Access assigned trips, start and complete trips, record boarding and drop-off, mark stops passed, share phone GPS, and participate in vehicle chats. |
+| Staff | attendant | Access assigned trips, start and complete trips, confirm each stop in one step (stop check), correct individual riders, share phone GPS, and participate in vehicle chats. |
 | Staff | driver | Access assigned trips, share phone GPS during a running trip, and receive vehicle group messages. Message sending is restricted during an active trip. |
 | Parent | parent | Access linked children and trips, receive notifications, join applicable class and vehicle groups, enable push, and confirm home arrival. |
 
@@ -57,10 +57,10 @@ Staff suspension preserves history and assignments, blocks app and group access,
 2. Management or the assigned teacher adds students.
 3. Management creates routes with ordered stops, then either a weekly schedule (recommended) or a one-off dated trip with a vehicle, driver, and attendant.
 4. Management assigns each student to pickup and drop-off stops on the schedule (applied to every generated trip) or on a single trip.
-5. The teacher, attendant, or management records boarding or absence within their permitted scope.
+5. A parent can mark a child as not travelling on today's or tomorrow's ride until the bus passes the pickup stop, and can undo it in that time. The attendant and driver are notified. The teacher, attendant, or management can also record boarding or absence within their permitted scope.
 6. Management or the assigned attendant starts the trip. Boarded students' guardians receive the departure update.
-7. The assigned device supplies live positions. Guardians are alerted when the bus approaches their child's stop. Management or the attendant records stop progress.
-8. The attendant or management records each student drop-off. Guardians receive a drop-off update.
+7. The assigned device supplies live positions. Guardians are alerted when the bus approaches their child's stop. 
+8. At each stop the attendant sees a stop check: who boards there, who gets off there, and how many are on board. One tap confirms the whole stop and moves the trip to the next stop. If anyone is missing, the attendant taps "Not all" and unticks only them: a missing pickup is marked absent, and a student who stays on stays on board and is flagged until their drop-off is recorded from the roster. Guardians receive boarding and drop-off updates as usual.
 9. A guardian can confirm home arrival. Trips with students still recorded as onboard cannot be completed.
 
 A route is the ordered stop list. A trip is one scheduled run of that route. A rider record connects one student to that run. GPS arrival, student drop-off, and home confirmation are separate records and actions.

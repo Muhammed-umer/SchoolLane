@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test tests/database.test.mjs tests/schedules.test.mjs tests/parents.test.mjs",
+    "test": "node --test tests/database.test.mjs tests/schedules.test.mjs tests/parents.test.mjs tests/stops.test.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

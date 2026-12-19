@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowRight,
@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import FleetMap from './fleet-map';
 import Messages from './messages';
+import ParentRides from './parent-rides';
+import PermissionPrompt from './permissions';
 import PhoneGps from './phone-gps';
 import { useInstallApp } from './pwa';
 import Operations, { type EditKind } from './operations';
@@ -39,10 +41,14 @@ import {
   type Person,
   type Rider,
   type Snapshot,
+  type Stop,
   type Trip,
   type View,
 } from '../lib/model';
 import { configurationError, getSnapshot, supabase } from '../lib/supabase';
+
+// On phones these open from the top-bar bell and the round Messages button instead of the bottom bar.
+const floatingViews: string[] = ['messages', 'notifications'];
 
 const baseNav = [
   { id: 'overview', name: 'Overview', mobileLabel: 'Overview', icon: LayoutDashboard },
@@ -274,19 +280,49 @@ export default function Dashboard() {
     setData((current) => ({ ...current, notices: mark(current.notices) }));
   }
 
-  async function advanceStop(trip: Trip) {
-    if (!trip.next_stop_id) return;
-    if (!supabase) return;
-    const result = await supabase.rpc('advance_stop', {
+  async function recordStop(trip: Trip, stop: Stop, held: string[]) {
+    setError('');
+    if (!supabase) return false;
+    const result = await supabase.rpc('record_stop', {
       target_trip: trip.id,
-      observed_stop: trip.next_stop_id,
+      target_stop: stop.id,
+      held,
+    });
+    if (result.error) {
+      setError(result.error.message);
+      return false;
+    }
+    const done = result.data as {
+      boarded: number;
+      absent: number;
+      dropped: number;
+      held_on_board: number;
+      on_board: number;
+    };
+    await load();
+    const parts = [
+      done.boarded && `${done.boarded} boarded`,
+      done.absent && `${done.absent} absent`,
+      done.dropped && `${done.dropped} dropped off`,
+      done.held_on_board && `${done.held_on_board} still on board`,
+    ].filter(Boolean);
+    setNotice(`${stop.name}: ${parts.length ? parts.join(', ') : 'stop passed'}. ${done.on_board} on board.`);
+    return true;
+  }
+
+  async function setAbsence(rider: Rider, notTravelling: boolean) {
+    setError('');
+    if (!supabase) return;
+    const result = await supabase.rpc('set_rider_absence', {
+      target_rider: rider.id,
+      not_travelling: notTravelling,
     });
     if (result.error) {
       setError(result.error.message);
       return;
     }
     await load();
-    setNotice('Stop progress updated.');
+    setNotice(notTravelling ? 'The bus team knows your child is not travelling.' : 'Your child is back on the ride.');
   }
 
   async function confirmHome(rider: Rider) {
@@ -503,10 +539,16 @@ export default function Dashboard() {
             <button
               className="icon-button top-bell"
               aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
+              aria-current={view === 'notifications' ? 'page' : undefined}
               onClick={() => navigate('notifications')}
             >
               <Bell size={20} />
               {unread > 0 && <i />}
+              {unread > 0 && (
+                <span className="top-bell-count" aria-hidden="true">
+                  {unread > 99 ? '99+' : unread}
+                </span>
+              )}
             </button>
             <div className="profile-menu-wrap">
               <button
@@ -691,6 +733,9 @@ export default function Dashboard() {
                     </section>
                   )}
                 </div>
+                {parent && (
+                  <ParentRides data={shown} today={today} onAbsence={setAbsence} />
+                )}
                 <section className="panel trip-table-panel">
                   <div className="panel-heading">
                     <div>
@@ -753,7 +798,7 @@ export default function Dashboard() {
                   onRider={canRoster ? updateRider : undefined}
                   canDropOff={profile.role !== 'teacher'}
                   onTrip={canStart ? updateTrip : undefined}
-                  onAdvance={canStart ? advanceStop : undefined}
+                  onStop={canStart ? recordStop : undefined}
                   onHome={parent ? confirmHome : undefined}
                   gpsControl={
                     activeTrip?.status === 'running' &&
@@ -823,17 +868,8 @@ export default function Dashboard() {
         <nav
           className="mobile-nav"
           aria-label="Mobile navigation"
-          style={
-            {
-              '--mobile-tab-count': nav.length,
-              '--mobile-tab-index': Math.max(
-                0,
-                nav.findIndex((item) => item.id === view),
-              ),
-            } as CSSProperties
-          }
         >
-          {nav.map((item) => {
+          {nav.filter((item) => !floatingViews.includes(item.id)).map((item) => {
             const alerts = item.id === 'notifications' ? unread : 0;
             return (
               <button
@@ -855,7 +891,22 @@ export default function Dashboard() {
             );
           })}
         </nav>
+        {view !== 'messages' && nav.some((item) => item.id === 'messages') && (
+          <button
+            type="button"
+            className="messages-fab"
+            aria-label="Messages"
+            onClick={() => navigate('messages')}
+          >
+            <MessageSquare size={23} />
+          </button>
+        )}
       </div>
+      <PermissionPrompt
+        key={profile.id}
+        needsLocation={profile.role === 'driver' || profile.role === 'attendant'}
+        onEnablePush={enablePush}
+      />
       {notice && (
         <div className="toast" role="status">
           <ArrowDownRight size={17} />

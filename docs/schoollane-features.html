@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SchoolLane features and roles</title>
+<meta name="claude:search" content="A one-page overview of the SchoolLane school transport app. It lists the main features and the five types of login, with the actions each role can perform. Forest green and gold design with a bus route illustration, like a product feature sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3eb,#151c17);--panel:light-dark(#fff,#1e2820);--ink:light-dark(#292d25,#ecebe3);--muted:light-dark(#555b4e,#b4b8ab);--line:light-dark(#dedbce,#334036);--nav:#26382d;--gold:#edc46c;--soft:light-dark(#e4ede3,#263529);--accent:light-dark(#356048,#9cc7a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3,p{margin:0}
+header{background:var(--nav);color:#f3f1e9}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;margin-bottom:18px}
+.brand i{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--gold)}
+.brand b{color:var(--gold)}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:800;letter-spacing:-1px}
+.lead{margin-top:14px;font-size:17px;color:#cfd6cb;max-width:34em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips a{color:#202f26;background:var(--gold);text-decoration:none;font-weight:700;font-size:14px;padding:9px 14px;border-radius:999px;min-height:40px;display:inline-flex;align-items:center}
+.chips a:focus-visible,.chips a:hover{outline:3px solid #f3f1e9;outline-offset:2px}
+.hero svg{width:100%;height:auto;display:block}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:800;letter-spacing:-.5px;margin-bottom:6px}
+.sub{color:var(--muted);margin-bottom:22px}
+.features{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.feature{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.feature h3{font-size:16px;font-weight:800;display:flex;gap:10px;align-items:center}
+.feature h3 svg{flex:none;color:var(--accent)}
+.feature p{color:var(--muted);font-size:14.5px;margin-top:4px}
+.roles{background:var(--soft)}
+.portal{margin-top:26px}
+.portal>h3{font-size:14px;font-weight:800;color:var(--accent);margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.role{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.role header{background:none;color:inherit;display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.role .av{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--nav);color:var(--gold)}
+.role h4{margin:0;font-size:18px;font-weight:800;line-height:1.2}
+.role small{display:block;color:var(--muted);font-size:13px}
+.role ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.role li{position:relative;padding-left:22px;font-size:15px}
+.role li::before{content:"";position:absolute;left:2px;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--nav)}
+.role.wide{grid-column:1/-1}
+.role.wide ul{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));column-gap:22px}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-width:520px}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap hero">
+    <div>
+      <div class="brand"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#202f26" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg></i>School<b>Lane</b></div>
+      <h1>School transport, from gate to home</h1>
+      <p class="lead">One app for school management, teachers, bus crew and parents: trips, live bus tracking, student drop-offs, alerts and chat.</p>
+      <nav class="chips" aria-label="Jump to">
+        <a href="#features">Features</a><a href="#roles">Logins and what they can do</a>
+      </nav>
+    </div>
+    <svg viewBox="0 0 560 300" role="img" aria-label="A school bus on a route between school and home, with stops and an approach alert">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4637"/><stop offset="1" stop-color="#26382d"/></linearGradient>
+      </defs>
+      <rect x="0" y="0" width="560" height="300" rx="22" fill="url(#sky)"/>
+      <path d="M0 230 C120 200 200 250 300 225 S470 195 560 215 V300 H0Z" fill="#203026"/>
+      <path d="M40 210 C140 120 230 230 320 160 S470 90 525 120" fill="none" stroke="#f3f1e9" stroke-opacity=".9" stroke-width="10" stroke-linecap="round"/>
+      <path d="M40 210 C140 120 230 230 320 160 S470 90 525 120" fill="none" stroke="#edc46c" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/>
+      <g fill="#f3f1e9" stroke="#26382d" stroke-width="3">
+        <circle cx="40" cy="210" r="9"/><circle cx="200" cy="178" r="9"/><circle cx="380" cy="128" r="9"/><circle cx="525" cy="120" r="9"/>
+      </g>
+      <g font-family="Manrope, sans-serif" font-weight="700" font-size="14" fill="#f3f1e9">
+        <text x="22" y="244">School</text><text x="178" y="212">Oak St</text><text x="358" y="104">Park Rd</text><text x="496" y="152">Home</text>
+      </g>
+      <g transform="translate(262 150) rotate(-14)">
+        <ellipse cx="38" cy="44" rx="44" ry="7" fill="#000" fill-opacity=".22"/>
+        <rect x="0" y="0" width="80" height="40" rx="9" fill="#edc46c"/>
+        <rect x="0" y="26" width="80" height="14" rx="5" fill="#d9ab4c"/>
+        <rect x="8" y="7" width="18" height="13" rx="3" fill="#26382d"/><rect x="31" y="7" width="18" height="13" rx="3" fill="#26382d"/><rect x="54" y="7" width="18" height="13" rx="3" fill="#26382d"/>
+        <circle cx="18" cy="41" r="7" fill="#1b261f"/><circle cx="62" cy="41" r="7" fill="#1b261f"/>
+        <circle cx="18" cy="41" r="2.5" fill="#edc46c"/><circle cx="62" cy="41" r="2.5" fill="#edc46c"/>
+      </g>
+      <g transform="translate(330 32)">
+        <rect width="200" height="56" rx="14" fill="#fff"/>
+        <circle cx="26" cy="28" r="13" fill="#e4ede3"/>
+        <path d="M21 31a5 5 0 0 1 10 0M26 19v3" stroke="#356048" stroke-width="2.4" stroke-linecap="round"/>
+        <text x="48" y="24" font-family="Manrope, sans-serif" font-size="13" font-weight="800" fill="#292d25">Bus approaching Park Rd</text>
+        <text x="48" y="42" font-family="Manrope, sans-serif" font-size="12" font-weight="600" fill="#555b4e">ETA 4 min · Live GPS</text>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <h2>What SchoolLane does</h2>
+    <p class="sub">The main features, in one line each.</p>
+    <div class="features" id="featureList"></div>
+  </div>
+</section>
+
+<section class="band roles" id="roles">
+  <div class="wrap">
+    <h2>Five types of login</h2>
+    <p class="sub">Everyone signs in at the same address. What they see depends on their role, and access is checked by the database.</p>
+    <div id="portals"></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">Accounts are created by invitation only: management invites staff, and teachers upload a class roster to invite parents. Each person sets their own password with a one-time email code.</div>
+</footer>
+
+<script>
+{
+  const icon = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I = {
+    map: '<path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3Z"/><path d="M9 3v15M15 6v15"/>',
+    cal: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+    chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    gps: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
+  };
+  const features = [
+    [I.map, 'Live fleet map', 'Bus positions every few seconds, routes that follow the roads, and arrival times to the next stop.'],
+    [I.cal, 'Weekly schedules', 'Set a regular trip once; dated trips and student lists are created 14 days ahead. Closures cancel trips.'],
+    [I.check, 'Boarding and drop-off', 'One tap confirms a whole stop, with a live on-board count. Parents can say a child is not travelling.'],
+    [I.bell, 'Alerts and push', 'Bus departed, approaching your stop, dropped off, trip cancelled, vehicle changed, new messages.'],
+    [I.chat, 'Group chat', 'Class and vehicle groups are created automatically, with members based on assignments.'],
+    [I.gps, 'Tracking with the phone locked', 'A tracker app on the bus phone keeps reporting in the background. Phone GPS works too.'],
+    [I.mail, 'Email invitations', 'Management invites staff; teachers upload an Excel or CSV roster to invite parents.'],
+    [I.phone, 'Installable app', 'Add to the home screen on Android or iPhone. Works full screen, with an offline page.'],
+    [I.lock, 'Staff access control', 'Suspend or restore staff, change roles, and reassign classes and trips. History is kept.']
+  ];
+  document.getElementById('featureList').innerHTML = features
+    .map(([d, t, p]) => `<article class="feature"><h3>${icon(d)}${t}</h3><p>${p}</p></article>`).join('');
+
+  const R = {
+    management: icon('<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>'),
+    teacher: icon('<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>'),
+    attendant: icon('<path d="M16 21v-2a4 4 0 0 0-8 0v2"/><circle cx="12" cy="7" r="4"/><path d="m9 13 3 3 3-3"/>'),
+    driver: icon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10 12H3M14 12h7"/>'),
+    parent: icon('<path d="M3 11 12 3l9 8v10H3z"/><path d="M9 21v-6h6v6"/>')
+  };
+  const portals = [
+    ['Management portal', [
+      ['management', 'Management', 'Runs the school’s transport', true, [
+        'Add vehicles, classes, students, routes and stops',
+        'Create one-off trips and weekly schedules',
+        'Assign students to trips and schedules',
+        'Assign class teachers, drivers and attendants',
+        'Invite staff by email',
+        'Upload parent rosters for any class',
+        'Replace a bus on a trip (parents are told)',
+        'Add school closures, pause or resume schedules',
+        'Set up a background tracker for each bus',
+        'Turn on road-following routes',
+        'Start and complete trips, record stops and drop-offs',
+        'Suspend, restore or change staff roles',
+        'See the whole fleet and every chat group'
+      ]]
+    ]],
+    ['Staff portal', [
+      ['teacher', 'Class teacher', 'Their own classes', false, [
+        'View their class roster and add students',
+        'Upload a parent roster (Excel or CSV) for their class',
+        'See each child’s parent status',
+        'Mark their students boarded or absent',
+        'View the live fleet and trip details',
+        'Chat in their class groups'
+      ]],
+      ['attendant', 'Bus attendant', 'Their assigned trips', false, [
+        'Start and complete the trip',
+        'Confirm a whole stop in one tap, untick only who is missing',
+        'See the on-board count; trip can’t close with a child on board',
+        'Share phone GPS during the trip',
+        'Chat in the vehicle group'
+      ]],
+      ['driver', 'Driver', 'Their assigned trips', false, [
+        'View their trips, stops and route',
+        'Share phone GPS during a running trip',
+        'Read vehicle group messages',
+        'Send messages only when no trip is running'
+      ]]
+    ]],
+    ['Parent portal', [
+      ['parent', 'Parent', 'Their own children', false, [
+        'See each child’s trips and the live bus',
+        'Get alerts: departed, approaching, boarded, dropped off',
+        'Hear about cancellations and bus changes',
+        'Mark a child not travelling today or tomorrow',
+        'Confirm the child arrived home',
+        'Chat in the class and vehicle groups',
+        'Turn on push notifications',
+        'One account covers all their children'
+      ]]
+    ]]
+  ];
+  document.getElementById('portals').innerHTML = portals.map(([title, roles]) =>
+    `<div class="portal"><h3>${title}</h3><div class="grid">${roles.map(([k, name, scope, wide, items]) =>
+      `<article class="role${wide ? ' wide' : ''}"><header><span class="av">${R[k]}</span><div><h4>${name}</h4><small>${scope}</small></div></header><ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul></article>`
+    ).join('')}</div></div>`).join('');
+}
+</script>
+</body>
+</html>

@@ -8,6 +8,22 @@ export default function PhoneGps({ tripId, vehicleId }: { tripId: string; vehicl
   const [enabled, setEnabled] = useState(false);
   const [status, setStatus] = useState('');
 
+  // Start sharing straight away when location is already allowed, so the bus
+  // shows on the map without the crew remembering to tap the button.
+  useEffect(() => {
+    if (!window.isSecureContext || !navigator.geolocation || !navigator.permissions) return;
+    let active = true;
+    navigator.permissions
+      .query({ name: 'geolocation' })
+      .then((result) => {
+        if (active && result.state === 'granted') setEnabled(true);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     const client = supabase;
     if (!enabled || !client) return;

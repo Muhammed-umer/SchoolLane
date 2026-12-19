@@ -71,7 +71,20 @@ export type Rider = {
   status: 'expected' | 'boarded' | 'dropped_off' | 'absent';
   updated_at: string;
   home_confirmed_at?: string | null;
+  absence_reported_by?: string | null;
+  absence_reported_at?: string | null;
 };
+
+// Mirrors public.stop_passed: true once the bus has gone past the stop or the trip is over.
+export function stopPassed(trip: Trip, stopId: string, route?: Route) {
+  if (trip.status === 'completed' || trip.status === 'cancelled') return true;
+  if (trip.status !== 'running') return false;
+  const stops = route?.stops ?? [];
+  const next = stops.find((stop) => stop.id === trip.next_stop_id);
+  const target = stops.find((stop) => stop.id === stopId);
+  if (!next) return true;
+  return !!target && next.sequence > target.sequence;
+}
 export type Room = {
   id: string;
   kind: 'class' | 'vehicle';

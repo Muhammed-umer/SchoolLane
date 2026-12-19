@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-import { ArrowDown, ArrowRight, BusFront, Check, Clock3, MapPin, Radio, Users } from 'lucide-react';
-import { trackingText, type Rider, type Snapshot, type Trip } from '../lib/model';
+import { useState, type ReactNode } from 'react';
+import { ArrowDown, ArrowRight, BusFront, Check, Clock3, MapPin, Radio, Users, X } from 'lucide-react';
+import { stopPassed, trackingText, type Rider, type Snapshot, type Stop, type Trip } from '../lib/model';
 
 export function Status({ status }: { status: string }) {
   const names: Record<string, string> = {
@@ -35,7 +35,7 @@ export function TripDetails({
   data,
   onRider,
   onTrip,
-  onAdvance,
+  onStop,
   onHome,
   now,
   canDropOff = true,
@@ -46,7 +46,7 @@ export function TripDetails({
   now: number;
   onRider?: (rider: Rider, status: Rider['status']) => Promise<void>;
   onTrip?: (trip: Trip, status: Trip['status']) => Promise<void>;
-  onAdvance?: (trip: Trip) => Promise<void>;
+  onStop?: (trip: Trip, stop: Stop, held: string[]) => Promise<boolean>;
   onHome?: (rider: Rider) => Promise<void>;
   canDropOff?: boolean;
   gpsControl?: ReactNode;
@@ -66,6 +66,13 @@ export function TripDetails({
   const nextIndex = stops.findIndex((item) => item.id === trip.next_stop_id);
   const position = data.positions.find((item) => item.trip_id === trip.id);
   const riders = data.riders.filter((item) => item.trip_id === trip.id);
+  const onBoard = riders.filter((item) => item.status === 'boarded');
+  const nameOf = (rider: Rider) =>
+    data.students.find((item) => item.id === rider.student_id)?.name ?? 'Assigned student';
+  // The attendant checks the next stop. Students kept on board past their stop
+  // are listed in a warning and dropped off from the roster.
+  const checkStop = trip.status === 'running' && nextIndex >= 0 ? stops[nextIndex] : undefined;
+  const overdue = onBoard.filter((item) => stopPassed(trip, item.dropoff_stop_id, route));
   return (
     <section className="panel trip-panel">
       <div className="panel-heading">
@@ -106,20 +113,41 @@ export function TripDetails({
       </ol>
       {gpsControl}
       {!stops.length && <p className="empty-note">No stops added to this route.</p>}
+      {onStop && checkStop && (
+        <StopCheck
+          key={checkStop.id + riders.map((item) => item.status).join('')}
+          stop={checkStop}
+          onBoard={onBoard.length}
+          boarding={riders.filter((item) => item.pickup_stop_id === checkStop.id && item.status === 'expected')}
+          leaving={riders.filter((item) => item.dropoff_stop_id === checkStop.id && item.status === 'boarded')}
+          nameOf={nameOf}
+          onConfirm={(held) => onStop(trip, checkStop, held)}
+        />
+      )}
       {onTrip && (trip.status === 'scheduled' || trip.status === 'running') && (
-        <div className="trip-actions">
-          {onAdvance && trip.status === 'running' && trip.next_stop_id && (
-            <button className="secondary-button" onClick={() => void onAdvance(trip)}>
-              <Check size={15} /> Mark stop passed
-            </button>
+        <>
+          {trip.status === 'running' && overdue.length > 0 && (
+            <p className="onboard-warning" role="alert">
+              {overdue.length} {overdue.length === 1 ? 'student is' : 'students are'} still on board after
+              their stop: {overdue.map(nameOf).join(', ')}. Confirm their drop-off in the roster before
+              completing the trip.
+            </p>
           )}
-          <button
-            className="secondary-button"
-            onClick={() => void onTrip(trip, trip.status === 'scheduled' ? 'running' : 'completed')}
-          >
-            {trip.status === 'scheduled' ? 'Start trip' : 'Complete trip'} <ArrowRight size={15} />
-          </button>
-        </div>
+          <div className="trip-actions">
+            <button
+              className="secondary-button"
+              disabled={trip.status === 'running' && onBoard.length > 0}
+              title={
+                trip.status === 'running' && onBoard.length > 0
+                  ? 'Every student must be dropped off first'
+                  : undefined
+              }
+              onClick={() => void onTrip(trip, trip.status === 'scheduled' ? 'running' : 'completed')}
+            >
+              {trip.status === 'scheduled' ? 'Start trip' : 'Complete trip'} <ArrowRight size={15} />
+            </button>
+          </div>
+        </>
       )}
       {!!riders.length && (
         <div className="riders">
@@ -129,16 +157,14 @@ export function TripDetails({
           {riders.map((rider) => (
             <div className="rider" key={rider.id}>
               <div>
-                <strong>
-                  {data.students.find((item) => item.id === rider.student_id)?.name ??
-                    'Assigned student'}
-                </strong>
+                <strong>{nameOf(rider)}</strong>
                 <small>
                   {stops.find((item) => item.id === rider.dropoff_stop_id)?.name ?? 'Assigned stop'}
                 </small>
               </div>
               <div>
                 <Status status={rider.status} />
+                {rider.status === 'absent' && rider.absence_reported_by && <small>Parent: not travelling</small>}
                 {rider.home_confirmed_at && <small>Home arrival confirmed</small>}
                 {onHome && rider.status === 'dropped_off' && !rider.home_confirmed_at && (
                   <div>
@@ -172,6 +198,117 @@ export function TripDetails({
         </div>
       )}
     </section>
+  );
+}
+
+function StopCheck({
+  stop,
+  onBoard,
+  boarding,
+  leaving,
+  nameOf,
+  onConfirm,
+}: {
+  stop: Stop;
+  onBoard: number;
+  boarding: Rider[];
+  leaving: Rider[];
+  nameOf: (rider: Rider) => string;
+  onConfirm: (held: string[]) => Promise<boolean>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [held, setHeld] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const total = boarding.length + leaving.length;
+  const on = boarding.filter((item) => !held.includes(item.id)).length;
+  const off = leaving.filter((item) => !held.includes(item.id)).length;
+
+  const parts = [
+    boarding.length ? `${editing ? on : `All ${boarding.length}`} boarded` : '',
+    leaving.length ? `${editing ? off : `All ${leaving.length}`} dropped off` : '',
+  ].filter(Boolean);
+  const label = !total ? 'Continue to next stop' : (editing ? 'Confirm ' : '') + parts.join(' · ');
+
+  async function confirm() {
+    setBusy(true);
+    const done = await onConfirm(editing ? held : []);
+    setBusy(false);
+    if (done) {
+      setEditing(false);
+      setHeld([]);
+    }
+  }
+
+  const group = (title: string, items: Rider[], missing: string) =>
+    !!items.length && (
+      <div className="stop-check-group">
+        <h4>
+          {title} <span>{items.length}</span>
+        </h4>
+        <div className="stop-check-chips">
+          {items.map((item) => {
+            const out = held.includes(item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`stop-chip ${out ? 'held' : ''}`}
+                disabled={!editing || busy}
+                aria-pressed={!out}
+                title={out ? missing : undefined}
+                onClick={() =>
+                  setHeld((current) =>
+                    out ? current.filter((id) => id !== item.id) : [...current, item.id],
+                  )
+                }
+              >
+                {out ? <X size={13} /> : <Check size={13} />}
+                {nameOf(item)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="stop-check">
+      <div className="stop-check-head">
+        <div>
+          <small>Stop check</small>
+          <strong>{stop.name}</strong>
+        </div>
+        <span className="onboard-badge">
+          <Users size={14} /> On board {onBoard}
+        </span>
+      </div>
+      {group('Board here', boarding, 'Will be marked absent')}
+      {group('Get off here', leaving, 'Stays on board')}
+      {!total && <p className="form-hint">No students board or get off at this stop.</p>}
+      {editing && (
+        <p className="form-hint">
+          Untick anyone who did not board or did not get off. Missing pickups are marked absent; students
+          who stay on stay on board.
+        </p>
+      )}
+      <div className="stop-check-actions">
+        <button className="primary-button" disabled={busy} onClick={() => void confirm()}>
+          <Check size={16} /> {busy ? 'Saving…' : label}
+        </button>
+        {total > 0 && (
+          <button
+            className="secondary-button"
+            disabled={busy}
+            onClick={() => {
+              setEditing(!editing);
+              setHeld([]);
+            }}
+          >
+            {editing ? 'Cancel' : 'Not all'}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
