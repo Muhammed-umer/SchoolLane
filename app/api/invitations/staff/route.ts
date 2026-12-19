@@ -1,11 +1,12 @@
-import { emailPattern, requestProfile, serviceClient } from '../../../../lib/server';
+import { emailPattern, explainProfile, serviceClient } from '../../../../lib/server';
 
 export async function POST(request: Request) {
   const admin = serviceClient();
   if (!admin) return Response.json({ error: 'Staff invitations are unconfigured.' }, { status: 503 });
-  const actor = await requestProfile(request, admin);
-  if (actor?.role !== 'management')
-    return Response.json({ error: 'Management access is required.' }, { status: 403 });
+  const { actor, reason } = await explainProfile(request, admin);
+  if (!actor) return Response.json({ error: reason }, { status: 403 });
+  if (actor.role !== 'management')
+    return Response.json({ error: `Management access is required (your role is ${actor.role}).` }, { status: 403 });
   const input = await request.json().catch(() => null);
   const name = typeof input?.name === 'string' ? input.name.trim() : '';
   const email = typeof input?.email === 'string' ? input.email.trim().toLowerCase() : '';
