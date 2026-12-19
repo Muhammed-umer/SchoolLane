@@ -1,3 +1,5 @@
+import { after } from 'next/server';
+import { refreshTripEta } from '../../../lib/routing';
 import { serviceClient, sharedSecret, uuidPattern } from '../../../lib/server';
 
 export async function POST(request: Request) {
@@ -36,5 +38,7 @@ export async function POST(request: Request) {
     reported_eta: input.etaMinutes ?? null,
   });
   if (result.error) return Response.json({ error: 'The position could not be saved.' }, { status: 500 });
+  // A gateway-supplied ETA is kept; otherwise the routing integration computes one.
+  if (result.data === true && input.etaMinutes === undefined) after(() => refreshTripEta(admin, input.tripId));
   return Response.json({ accepted: result.data === true });
 }

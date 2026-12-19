@@ -10,7 +10,13 @@ export type Person = {
   disabled_at?: string | null;
 };
 export type Vehicle = { id: string; label: string; plate: string; seats: number; available: boolean };
-export type Route = { id: string; name: string; color: string; stops: Stop[] };
+export type Route = {
+  id: string;
+  name: string;
+  color: string;
+  stops: Stop[];
+  path?: [number, number][] | null;
+};
 export type Stop = Point & { id: string; route_id: string; name: string; sequence: number };
 export type Trip = {
   id: string;
@@ -24,9 +30,37 @@ export type Trip = {
   status: 'scheduled' | 'running' | 'completed' | 'cancelled';
   next_stop_id: string | null;
   eta_minutes: number | null;
+  eta_updated_at?: string | null;
+  schedule_id?: string | null;
 };
+export type Schedule = {
+  id: string;
+  route_id: string;
+  vehicle_id: string;
+  driver_id: string | null;
+  attendant_id: string | null;
+  label: string;
+  departure_time: string;
+  weekdays: number[];
+  starts_on: string;
+  ends_on: string | null;
+  active: boolean;
+};
+export type ScheduleRider = {
+  schedule_id: string;
+  student_id: string;
+  pickup_stop_id: string;
+  dropoff_stop_id: string;
+};
+export type Closure = { closed_on: string; reason: string };
+export type Tracker = { vehicle_id: string; created_at: string; last_seen_at: string | null };
 export type Position = Point & { trip_id: string; recorded_at: string };
-export type Student = { id: string; name: string; class_id: string };
+export type Student = { id: string; name: string; class_id: string; roll_number?: string | null };
+export type ParentStatus = {
+  student_id: string;
+  email: string;
+  state: 'active' | 'invited' | 'pending' | 'processing' | 'sent' | 'needs_review';
+};
 export type SchoolClass = { id: string; name: string; teacher_id: string | null };
 export type Rider = {
   id: string;
@@ -73,6 +107,11 @@ export type Snapshot = {
   people: Person[];
   rooms: Room[];
   notices: Notice[];
+  schedules: Schedule[];
+  schedule_riders: ScheduleRider[];
+  closures: Closure[];
+  trackers: Tracker[];
+  parent_status: ParentStatus[];
 };
 
 export const emptySnapshot: Snapshot = {
@@ -86,7 +125,14 @@ export const emptySnapshot: Snapshot = {
   people: [],
   rooms: [],
   notices: [],
+  schedules: [],
+  schedule_riders: [],
+  closures: [],
+  trackers: [],
+  parent_status: [],
 };
+
+export const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export const roleLabel: Record<Role, string> = {
   management: 'Management',

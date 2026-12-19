@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Bell,
   BusFront,
+  Download,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -25,6 +26,7 @@ import {
 import FleetMap from './fleet-map';
 import Messages from './messages';
 import PhoneGps from './phone-gps';
+import { useInstallApp } from './pwa';
 import Operations, { type EditKind } from './operations';
 import { FleetList, Status, TripDetails, TripTable } from './trips';
 import {
@@ -81,6 +83,7 @@ export default function Dashboard() {
   const [today, setToday] = useState('');
   const [pushing, setPushing] = useState(false);
   const [pushReady, setPushReady] = useState(false);
+  const installApp = useInstallApp();
 
   useLayoutEffect(() => {
     const direction = slideDirection.current;
@@ -473,6 +476,14 @@ export default function Dashboard() {
       </aside>
       <div className="workspace">
         <header className="topbar">
+          <button
+            type="button"
+            className="brand-button topbar-brand"
+            aria-label="SchoolLane overview"
+            onClick={() => navigate('overview')}
+          >
+            <Brand />
+          </button>
           <div className="breadcrumb">
             <span>Transport</span>
             <ChevronRight size={15} />
@@ -511,6 +522,21 @@ export default function Dashboard() {
                 <div className="profile-menu">
                   <strong>{profile.name}</strong>
                   <small>{roleLabel[profile.role]}</small>
+                  {installApp.state === 'available' && (
+                    <button
+                      onClick={() => {
+                        setProfileOpen(false);
+                        void installApp.install();
+                      }}
+                    >
+                      <Download size={15} /> Install app
+                    </button>
+                  )}
+                  {installApp.state === 'ios' && (
+                    <p className="install-hint">
+                      To install, tap Share, then <strong>Add to Home Screen</strong>.
+                    </p>
+                  )}
                   <button onClick={() => void signOut()}>
                     <LogOut size={15} /> Sign out
                   </button>

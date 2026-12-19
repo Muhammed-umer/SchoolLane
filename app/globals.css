@@ -358,6 +358,9 @@ a:focus-visible {
 .mobile-nav {
   display: none;
 }
+.topbar-brand {
+  display: none;
+}
 .main-content {
   max-width: 1630px;
   margin: 0 auto;
@@ -564,6 +567,19 @@ a:focus-visible {
   max-width: none;
   user-select: none;
   filter: saturate(0.72);
+}
+.map-empty-state {
+  position: absolute;
+  z-index: 3;
+  left: 12px;
+  bottom: 26px;
+  max-width: calc(100% - 66px);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fffffff2;
+  color: var(--ink);
+  font-size: 11px;
+  pointer-events: none;
 }
 .map-pin {
   position: absolute;
@@ -1357,7 +1373,32 @@ a:focus-visible {
     display: none;
   }
   .topbar .breadcrumb {
-    gap: 7px;
+    display: none;
+  }
+  /* The sidebar (and its logo) is hidden on phones, so the app name moves to the top bar. */
+  .topbar-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .topbar-brand .brand {
+    gap: 9px;
+    font-size: 20px;
+    color: var(--ink);
+  }
+  .topbar-brand .brand > span:last-child > span {
+    color: var(--accent);
+  }
+  .topbar-brand .brand-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .topbar-brand .brand-icon svg {
+    width: 19px;
+    height: 19px;
   }
   .main-content {
     width: 100%;
@@ -1412,8 +1453,20 @@ a:focus-visible {
     font-weight: 750;
     line-height: 1.2;
   }
-  .mobile-tab:hover {
-    background: #3560480f;
+  .mobile-tab {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    user-select: none;
+  }
+  /* Touch screens keep :hover on the last tapped tab, which left a second grey box
+     beside the sliding highlight. Only pointer devices get the hover tint. */
+  @media (hover: hover) and (pointer: fine) {
+    .mobile-tab:not([aria-current='page']):hover {
+      background: #3560480f;
+    }
+  }
+  .mobile-tab:focus:not(:focus-visible) {
+    outline: none;
   }
   .mobile-tab:focus-visible {
     outline-offset: -3px;
@@ -1571,4 +1624,182 @@ a:focus-visible {
     scroll-behavior: auto !important;
     transition: none !important;
   }
+}
+
+/* Weekly schedules, closures, and tracker setup */
+.route-card > .secondary-button {
+  margin: 0 16px 14px;
+}
+.schedule-row .directory-row > small {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.schedule-riders {
+  list-style: none;
+  margin: 0;
+  padding: 0 16px 8px 59px;
+  display: grid;
+  gap: 2px;
+}
+.schedule-riders li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.schedule-riders small {
+  color: var(--muted);
+}
+.subheading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 16px 6px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.weekday-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.weekday-picker legend {
+  width: 100%;
+  margin-bottom: 4px;
+  color: #495849;
+  font-size: 12px;
+  font-weight: 800;
+}
+.form-stack .weekday-picker label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid #d8dbd0;
+  border-radius: 7px;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.form-stack .weekday-picker input {
+  width: auto;
+  height: auto;
+}
+.weekday-picker label:has(input:checked) {
+  border-color: var(--accent);
+  background: #e8f0ea;
+}
+.form-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.tracker-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .schedule-row .directory-row {
+    flex-wrap: wrap;
+  }
+  .schedule-riders {
+    padding-left: 16px;
+  }
+}
+
+.install-hint {
+  line-height: 1.45;
+}
+
+/* Parent roster upload */
+.roster-dialog {
+  width: min(640px, calc(100% - 28px));
+}
+.template-link {
+  justify-self: start;
+  text-decoration: none;
+}
+.form-stack .file-picker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 10px 12px;
+  border: 1.5px dashed #b9c2b2;
+  border-radius: 10px;
+  background: #fbfaf5;
+  cursor: pointer;
+  font-weight: 700;
+}
+.form-stack .file-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.file-picker:focus-within {
+  outline: 3px solid #52765a;
+  outline-offset: 2px;
+}
+.roster-preview {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.roster-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.roster-preview th,
+.roster-preview td {
+  padding: 7px 9px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.roster-preview th {
+  position: sticky;
+  top: 0;
+  background: #f6f3eb;
+  font-weight: 800;
+}
+.roster-preview small {
+  color: var(--accent);
+  font-weight: 700;
+}
+.roster-preview tr.invalid td {
+  background: #fff4f5;
+  color: #8a2533;
+}
+.roster-preview .row-problem {
+  display: block;
+  color: #9b2538;
+}
+.roster-results {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #eef4ee;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.roster-results ul {
+  margin: 0;
+  padding-left: 18px;
+  color: #8a2533;
+  font-size: 12px;
 }

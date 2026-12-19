@@ -54,7 +54,9 @@ export function TripDetails({
   if (!trip)
     return (
       <section className="panel trip-panel">
-        <h2>Trip details</h2>
+        <div className="panel-heading">
+          <h2>Trip details</h2>
+        </div>
         <p className="empty-note">Select a trip to see its stops and roster.</p>
       </section>
     );

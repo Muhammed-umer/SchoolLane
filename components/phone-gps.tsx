@@ -24,20 +24,29 @@ export default function PhoneGps({ tripId, vehicleId }: { tripId: string; vehicl
             return;
           }
           try {
-            const result = await client!.rpc('save_staff_gps', {
-              target_trip: tripId,
-              source_vehicle: vehicleId,
-              latitude: position.coords.latitude,
-              longitude: position.coords.longitude,
-              captured_at: new Date(position.timestamp).toISOString(),
+            const { data: session } = await client!.auth.getSession();
+            const response = await fetch('/api/gps/phone', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${session.session?.access_token ?? ''}`,
+              },
+              body: JSON.stringify({
+                tripId,
+                vehicleId,
+                lat: position.coords.latitude,
+                lng: position.coords.longitude,
+                recordedAt: new Date(position.timestamp).toISOString(),
+              }),
             });
+            const result = await response.json().catch(() => ({}));
             if (!active) return;
-            if (result.error?.code === 'P0001') {
+            if (response.status === 409) {
               setStatus('Your trip assignment changed. Refresh the trip before sharing again.');
               setEnabled(false);
-            } else if (result.error) {
+            } else if (!response.ok) {
               setStatus('GPS update failed. The app will retry while this screen is open.');
-            } else if (result.data) {
+            } else if (result.accepted) {
               setStatus('Location sent at ' + new Date(position.timestamp).toLocaleTimeString() + '.');
             } else {
               setStatus('Waiting for a newer GPS reading.');

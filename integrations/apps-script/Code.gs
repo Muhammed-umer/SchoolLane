@@ -1,46 +1,49 @@
-// Standalone Google Apps Script. Install a time-driven trigger for processParentInvites.
-// Sheet columns: Student ID | Parent email | Status | Request ID | Processed at | Issue
-// Staff enter verified addresses and student IDs. Set status to Resend for an explicit renewal.
+// Standalone Google Apps Script for SchoolLane email delivery and background jobs.
+// Script properties: APP_URL, IMPORT_SECRET (invitations), WORKER_SECRET (jobs), STAFF_INVITE_ENDPOINT (optional).
+
+/**
+ * Sends parent invitations queued when a teacher or management uploads a class roster file
+ * (People & vehicles > Classes > Upload parents). Install a time-driven trigger, every minute.
+ */
 function processParentInvites() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   try {
     const config = PropertiesService.getScriptProperties();
-    const sheetIds = JSON.parse(config.getProperty('SPREADSHEET_IDS') || '[]');
-    const endpoint = config.getProperty('INVITE_ENDPOINT');
+    const base = (config.getProperty('APP_URL') || '').replace(/\/+$/, '');
     const secret = config.getProperty('IMPORT_SECRET');
-    if (!endpoint || !endpoint.startsWith('https://') || !secret || !sheetIds.length) throw new Error('Configure the invitation integration first.');
-    let remaining = Math.min(25, MailApp.getRemainingDailyQuota());
-    sheetIds.forEach(function(sheetId) {
-      const sheet = SpreadsheetApp.openById(sheetId).getSheetByName('Invitations');
-      if (!sheet || sheet.getLastRow() < 2 || remaining <= 0) return;
-      const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getDisplayValues();
-      for (let i = 0; i < rows.length && remaining > 0; i++) {
-        const [studentId, email, state, priorRequest] = rows[i];
-        const resend = state === 'Resend';
-        if (!studentId || !email || (state && state !== 'Pending' && !resend)) continue;
-        const row = i + 2;
-        const requestId = resend || !priorRequest ? Utilities.getUuid() : priorRequest;
-        const entry = { sheetId, studentId: studentId.trim(), email: email.trim(), requestId, resend };
-        sheet.getRange(row, 3, 1, 4).setValues([['Pending', requestId, '', '']]);
-        SpreadsheetApp.flush();
-        try {
-          const result = importRequest_(endpoint, secret, entry);
-          if (result.action === 'review') throw new Error('A previous send needs review. Use Resend to issue a new code.');
-          if (result.action === 'send') {
-            MailApp.sendEmail({ to: entry.email, subject: 'Set up your SchoolLane account', name: 'SchoolLane Transport', body:
-              'Open ' + result.portal + ' and choose “I have an invitation code”.\n\nEmail: ' + entry.email +
-              '\nOne-time code: ' + result.activationCode + '\n\nAfter verification you will set your own password.' });
-            remaining--;
-            importRequest_(endpoint, secret, Object.assign({}, entry, { action: 'sent' }));
-          }
-          sheet.getRange(row, 3, 1, 4).setValues([[result.action === 'send' ? 'Sent' : 'Linked', requestId, new Date(), '']]);
-        } catch (error) {
-          // Keep the original error body and the one-time code out of the spreadsheet and execution logs.
-          sheet.getRange(row, 3, 1, 4).setValues([['Needs review', requestId, new Date(), 'Verify this row and check whether mail was sent before using Resend.']]);
-        }
+    if (!base.startsWith('https://') || !secret) {
+      throw new Error('Configure script properties APP_URL (https://YOUR-HOSTED-APP) and IMPORT_SECRET.');
+    }
+    const endpoint = base + '/api/invitations/parent-delivery';
+    const limit = Math.min(25, MailApp.getRemainingDailyQuota());
+    for (let index = 0; index < limit; index++) {
+      const job = importRequest_(endpoint, secret, { action: 'next' });
+      if (job.action === 'empty') return;
+      if (job.action === 'review' || job.action === 'linked') continue;
+      let sent = false;
+      try {
+        const children = (job.children || []).length
+          ? '\n\nYour account is linked to: ' + job.children.join(', ') + '.'
+          : '';
+        MailApp.sendEmail({
+          to: job.email,
+          subject: 'Set up your SchoolLane parent account',
+          name: 'SchoolLane Transport',
+          body: 'Your child\'s school uses SchoolLane for school transport updates.' + children +
+            '\n\nOpen ' + job.portal + ' and choose “I have an invitation code”.\n\nEmail: ' + job.email +
+            '\nOne-time code: ' + job.activationCode +
+            '\n\nAfter verification, create your own password. You can then follow the bus, get stop and drop-off alerts, and message the class teacher.' +
+            '\nIf the code expires, ask the class teacher to upload your details again.'
+        });
+        sent = true;
+        importRequest_(endpoint, secret, { action: 'sent', id: job.id, claimId: job.claimId });
+      } catch (issue) {
+        if (!sent) importRequest_(endpoint, secret, { action: 'failed', id: job.id, claimId: job.claimId });
+        // Do not log the email or activation code.
+        throw new Error('Parent invitation delivery needs review (' + (sent ? 'acknowledgement failed' : 'mail not sent') + ').');
       }
-    });
+    }
   } finally {
     lock.releaseLock();
   }
@@ -51,7 +54,11 @@ function importRequest_(endpoint, secret, entry) {
     method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + secret },
     payload: JSON.stringify(entry), followRedirects: false, muteHttpExceptions: true,
   });
-  if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) throw new Error('The school portal rejected this row.');
+  const status = response.getResponseCode();
+  if (status < 200 || status >= 300) {
+    // Status codes only: never log bodies, which can contain addresses or one-time codes.
+    throw new Error('The school portal returned HTTP ' + status + describeStatus_(status));
+  }
   return JSON.parse(response.getContentText());
 }
 
@@ -65,10 +72,11 @@ function processStaffInvites() {
   if (!lock.tryLock(1000)) return;
   try {
     const config = PropertiesService.getScriptProperties();
-    const endpoint = config.getProperty('STAFF_INVITE_ENDPOINT');
+    const base = (config.getProperty('APP_URL') || '').replace(/\/+$/, '');
+    const endpoint = config.getProperty('STAFF_INVITE_ENDPOINT') || (base && base + '/api/invitations/staff-delivery');
     const secret = config.getProperty('IMPORT_SECRET');
     if (!endpoint || !endpoint.startsWith('https://') || !secret) {
-      throw new Error('Configure STAFF_INVITE_ENDPOINT and IMPORT_SECRET.');
+      throw new Error('Configure script properties APP_URL (or STAFF_INVITE_ENDPOINT) and IMPORT_SECRET.');
     }
     const limit = Math.min(10, MailApp.getRemainingDailyQuota());
     for (let index = 0; index < limit; index++) {
@@ -93,10 +101,48 @@ function processStaffInvites() {
           importRequest_(endpoint, secret, { action: 'failed', id: job.id, claimId: job.claimId });
         }
         // Do not log the email or activation code. Management can requeue after review.
-        throw new Error('Staff invitation delivery needs review. Check the queue before re-inviting.');
+        throw new Error('Staff invitation delivery needs review (' + (sent ? 'acknowledgement failed' : 'mail not sent') +
+          '). Check the queue before re-inviting.');
       }
     }
   } finally {
     lock.releaseLock();
   }
+}
+
+function describeStatus_(status) {
+  if (status === 401) return ' (the secret does not match INVITATION_IMPORT_SECRET / NOTIFICATION_WORKER_SECRET on the deployment).';
+  if (status === 404) return ' (check the endpoint URL and that the latest code is deployed).';
+  if (status === 503) return ' (the deployment is missing environment variables; redeploy after setting them).';
+  if (status >= 300 && status < 400) return ' (the URL redirects: remove any double slash or use the final https:// address).';
+  return '.';
+}
+
+/**
+ * Background jobs for SchoolLane. Script properties:
+ *   APP_URL        https://YOUR-HOSTED-APP   (no trailing slash)
+ *   WORKER_SECRET  the same value as NOTIFICATION_WORKER_SECRET on the deployment
+ * Triggers: dispatchPushNotifications every minute; generateScheduledTrips once a day (e.g. 1–2 am).
+ */
+function dispatchPushNotifications() {
+  const result = callJob_('/api/push/dispatch');
+  if (result && Object.keys(result).length) console.log('Push deliveries: ' + JSON.stringify(result));
+}
+
+function generateScheduledTrips() {
+  console.log('Scheduled trips: ' + JSON.stringify(callJob_('/api/schedules/generate')));
+}
+
+function callJob_(path) {
+  const config = PropertiesService.getScriptProperties();
+  const base = (config.getProperty('APP_URL') || '').replace(/\/+$/, '');
+  const secret = config.getProperty('WORKER_SECRET');
+  if (!base.startsWith('https://') || !secret) throw new Error('Configure script properties APP_URL and WORKER_SECRET.');
+  const response = UrlFetchApp.fetch(base + path, {
+    method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + secret },
+    payload: '{}', followRedirects: false, muteHttpExceptions: true,
+  });
+  const status = response.getResponseCode();
+  if (status < 200 || status >= 300) throw new Error(path + ' returned HTTP ' + status + describeStatus_(status));
+  return JSON.parse(response.getContentText() || '{}');
 }

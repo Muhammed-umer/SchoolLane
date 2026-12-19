@@ -35,33 +35,37 @@ export default function FleetMap({
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const [size, setSize] = useState({ width: 640, height: 360 });
-  const [zoom, setZoom] = useState(13);
+  const [zoom, setZoom] = useState<number | null>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [failedTiles, setFailedTiles] = useState<string[]>([]);
+  const [loadedTiles, setLoadedTiles] = useState<string[]>([]);
   const mapPoints = routes.flatMap((route) => route.stops);
   const bounds = mapPoints.length && {
     lat: (Math.min(...mapPoints.map((p) => p.lat)) + Math.max(...mapPoints.map((p) => p.lat))) / 2,
     lng: (Math.min(...mapPoints.map((p) => p.lng)) + Math.max(...mapPoints.map((p) => p.lng))) / 2,
   };
-  const center = project(bounds || worldCenter, zoom);
+  const position = positions.find((item) => item.trip_id === selected) ?? positions[0];
+  const mapZoom = zoom ?? (bounds || position ? 13 : 2);
+  const center = project(bounds || position || worldCenter, mapZoom);
   const origin = { x: center.x - size.width / 2 - offset.x, y: center.y - size.height / 2 - offset.y };
-  const tileSource = process.env.NEXT_PUBLIC_MAP_TILE_URL || '';
+  const tileSource = process.env.NEXT_PUBLIC_MAP_TILE_URL?.trim() || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   const tiles = [];
   for (
     let row = Math.floor(origin.y / tileSize);
     row <= Math.floor((origin.y + size.height) / tileSize);
     row++
   ) {
-    if (row < 0 || row >= 2 ** zoom) continue;
+    if (row < 0 || row >= 2 ** mapZoom) continue;
     for (
       let col = Math.floor(origin.x / tileSize);
       col <= Math.floor((origin.x + size.width) / tileSize);
       col++
     ) {
-      const tileX = ((col % 2 ** zoom) + 2 ** zoom) % 2 ** zoom;
+      const tileX = ((col % 2 ** mapZoom) + 2 ** mapZoom) % 2 ** mapZoom;
       tiles.push({
-        key: `${zoom}/${col}/${row}`,
+        key: `${mapZoom}/${col}/${row}`,
         url: tileSource
-          .replace('{z}', String(zoom))
+          .replace('{z}', String(mapZoom))
           .replace('{x}', String(tileX))
           .replace('{y}', String(row)),
         left: col * tileSize - origin.x,
@@ -69,6 +73,13 @@ export default function FleetMap({
       });
     }
   }
+
+  const tilesUnavailable = tiles.length > 0 && tiles.every((tile) => failedTiles.includes(tile.key)) && !tiles.some((tile) => loadedTiles.includes(tile.key));
+
+  useEffect(() => {
+    setFailedTiles([]);
+    setLoadedTiles([]);
+  }, [mapZoom, tileSource]);
 
   useEffect(() => {
     const element = panel.current;
@@ -89,10 +100,14 @@ export default function FleetMap({
     element.height = size.height * ratio;
     context.scale(ratio, ratio);
     for (const route of routes) {
-      const line = route.stops.map((stop) => project(stop, zoom));
+      const line = route.stops.map((stop) => project(stop, mapZoom));
       if (line.length === 0) continue;
+      // Road-following geometry from the routing integration, else straight stop-to-stop lines.
+      const road = route.path?.length
+        ? route.path.map(([lat, lng]) => project({ lat, lng }, mapZoom))
+        : line;
       context.beginPath();
-      line.forEach(({ x, y }, index) => {
+      road.forEach(({ x, y }, index) => {
         if (index === 0) context.moveTo(x - origin.x, y - origin.y);
         else context.lineTo(x - origin.x, y - origin.y);
       });
@@ -113,7 +128,7 @@ export default function FleetMap({
         context.stroke();
       }
     }
-  }, [routes, size, zoom, origin.x, origin.y]);
+  }, [routes, size, mapZoom, origin.x, origin.y]);
 
   return (
     <div
@@ -147,8 +162,10 @@ export default function FleetMap({
               src={tile.url}
               alt=""
               draggable="false"
+              onLoad={() => setLoadedTiles((current) => current.includes(tile.key) ? current : [...current, tile.key])}
               onError={(event) => {
                 event.currentTarget.style.visibility = 'hidden';
+                setFailedTiles((current) => current.includes(tile.key) ? current : [...current, tile.key]);
               }}
               style={{ left: tile.left, top: tile.top }}
             />
@@ -159,7 +176,7 @@ export default function FleetMap({
         const trip = trips.find((item) => item.id === position.trip_id && item.status === 'running');
         const vehicle = vehicles.find((item) => item.id === trip?.vehicle_id);
         if (!trip || !vehicle) return null;
-        const point = project(position, zoom);
+        const point = project(position, mapZoom);
         return (
           <button
             className={`map-pin ${selected === trip.id ? 'selected' : ''}`}
@@ -176,18 +193,21 @@ export default function FleetMap({
         <i />
         Fleet GPS
       </div>
+      {(tilesUnavailable || (!bounds && !position)) && <p className="map-empty-state" role="status">
+        {tilesUnavailable ? 'Map background could not load. Check your connection or map provider.' : 'Add route stops or start sharing a bus location to focus the map.'}
+      </p>}
       <div className="map-controls">
         <button
           title="Zoom in"
           aria-label="Zoom in"
-          onClick={() => setZoom((value) => Math.min(18, value + 1))}
+          onClick={() => setZoom(Math.min(18, mapZoom + 1))}
         >
           <Plus size={16} />
         </button>
         <button
           title="Zoom out"
           aria-label="Zoom out"
-          onClick={() => setZoom((value) => Math.max(3, value - 1))}
+          onClick={() => setZoom(Math.max(2, mapZoom - 1))}
         >
           <Minus size={16} />
         </button>
@@ -196,7 +216,7 @@ export default function FleetMap({
           aria-label="Reset map view"
           onClick={() => {
             setOffset({ x: 0, y: 0 });
-            setZoom(13);
+            setZoom(null);
           }}
         >
           <LocateFixed size={16} />

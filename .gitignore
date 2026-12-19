@@ -6,3 +6,5 @@ node_modules/
 *.tsbuildinfo
 playwright-report/
 test-results/
+.omc/
+supabase/.temp/

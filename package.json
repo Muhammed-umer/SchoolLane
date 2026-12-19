@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test tests/database.test.mjs",
+    "test": "node --test tests/database.test.mjs tests/schedules.test.mjs tests/parents.test.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -23,6 +23,7 @@
     "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.29",
     "web-push": "^4.0.0"
   },
   "devDependencies": {

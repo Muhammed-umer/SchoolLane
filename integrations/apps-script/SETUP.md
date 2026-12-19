@@ -41,7 +41,7 @@ Open integrations/apps-script/Code.gs and copy the whole file into Code.gs in a 
 | STAFF_INVITE_ENDPOINT | https://YOUR-HOSTED-APP/api/invitations/staff-delivery   |
 | IMPORT_SECRET         | The same value as INVITATION_IMPORT_SECRET in SchoolLane |
 
-Keep existing INVITE_ENDPOINT and SPREADSHEET_IDS properties if parent invitations are already configured. Staff invitations work without a spreadsheet.
+If APP_URL is set (see Background jobs below), STAFF_INVITE_ENDPOINT is optional. Parent invitations use APP_URL and IMPORT_SECRET.
 
 ## Send one test invitation
 
@@ -52,7 +52,7 @@ Keep existing INVITE_ENDPOINT and SPREADSHEET_IDS properties if parent invitatio
 5. Open the portal in a private browser window, select I have an invitation code, enter the recipient email and code, and save a new password. The staff profile should show setup_complete = true.
 6. In Management, assign the teacher to a class or the driver/attendant to an open trip.
 
-After the manual test, open Apps Script > Triggers > Add trigger. Choose processStaffInvites, Time-driven, Minutes timer, Every minute. Run processParentInvites with its own trigger for the existing parent workflow.
+After the manual test, open Apps Script > Triggers > Add trigger. Choose processStaffInvites, Time-driven, Minutes timer, Every minute. Add the same kind of trigger for processParentInvites, which sends parent invitations queued from class roster uploads.
 
 ## Inspect failures and retry
 
@@ -65,3 +65,33 @@ Use the Supabase Auth email-code expiry setting to choose the activation window.
 ## Verification
 
 The database regression test covers management-only queue insertion, duplicate queuing, exclusive claiming, and requeuing after a completed delivery. The production build verifies the API routes and UI. Test real Google delivery and Supabase Auth activation with your configured services.
+
+## Background jobs: push delivery and weekly schedules
+
+The same script runs SchoolLane's background jobs. Add these script properties.
+
+| Property      | Value                                                          |
+| ------------- | -------------------------------------------------------------- |
+| APP_URL       | https://YOUR-HOSTED-APP (no trailing slash)                    |
+| WORKER_SECRET | The same value as NOTIFICATION_WORKER_SECRET on the deployment |
+
+Set NOTIFICATION_WORKER_SECRET, NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, and VAPID_SUBJECT (for example mailto:transport@your-school.example) on the deployment and redeploy. Then add these triggers.
+
+| Function                  | Event source | Type                            |
+| ------------------------- | ------------ | ------------------------------- |
+| processStaffInvites       | Time-driven  | Minutes timer, every minute     |
+| processParentInvites      | Time-driven  | Minutes timer, every minute     |
+| dispatchPushNotifications | Time-driven  | Minutes timer, every minute     |
+| generateScheduledTrips    | Time-driven  | Day timer, midnight to 1 am     |
+
+Run each function once manually first to grant permissions. Without a push trigger, notifications appear in the app inbox, but no phone push is delivered.
+
+## Reading trigger errors
+
+Open **Executions** in the Apps Script sidebar and expand a failed run. The error text names the cause:
+
+- **Configure script properties …**: a property is missing or misspelled.
+- **HTTP 401**: IMPORT_SECRET or WORKER_SECRET differs from the deployment's value.
+- **HTTP 404 / 3xx**: the endpoint URL is wrong, has a double slash, or the latest code is not deployed.
+- **HTTP 503**: the deployment is missing environment variables. Set them and redeploy.
+- **Authorization is required**: run the function once from the editor and approve the permissions.
