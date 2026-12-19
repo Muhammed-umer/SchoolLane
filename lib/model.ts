@@ -125,6 +125,17 @@ export type Snapshot = {
   closures: Closure[];
   trackers: Tracker[];
   parent_status: ParentStatus[];
+  staff_invitations: StaffInvitation[];
+};
+
+export type StaffInvitation = {
+  id: string;
+  name: string;
+  email: string;
+  role: 'teacher' | 'driver' | 'attendant';
+  status: 'pending' | 'processing' | 'sent' | 'needs_review';
+  updated_at: string;
+  profile_id: string | null;
 };
 
 export const emptySnapshot: Snapshot = {
@@ -143,6 +154,7 @@ export const emptySnapshot: Snapshot = {
   closures: [],
   trackers: [],
   parent_status: [],
+  staff_invitations: [],
 };
 
 export const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

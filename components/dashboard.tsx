@@ -156,6 +156,8 @@ export default function Dashboard() {
     const { data: listener } = client.auth.onAuthStateChange((event, session) => {
       window.setTimeout(() => {
         if (!active) return;
+        // A fresh sign-in clears the "sign-in ended" message from before.
+        if (event === 'SIGNED_IN') setError('');
         void loadProfile(session?.user.id);
         // A saved token can outlive its session (signed out elsewhere, password changed).
         // The database still accepts it until it expires, but server checks do not, so

@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CalendarOff,
   GraduationCap,
+  Mail,
   MapPin,
   Plus,
   Radio,
@@ -23,6 +24,7 @@ import {
   type Person,
   type Role,
   type Snapshot,
+  type StaffInvitation,
   type Vehicle,
   type View,
 } from '../lib/model';
@@ -104,6 +106,56 @@ export default function Operations({
   const [staffSelection, setStaffSelection] = useState<StaffSelection | null>(null);
   const [trackerVehicle, setTrackerVehicle] = useState<Vehicle | null>(null);
   const [rosterClass, setRosterClass] = useState<string | null>(null);
+  const [resending, setResending] = useState('');
+  const [cancelling, setCancelling] = useState('');
+  const invitations = data.staff_invitations ?? [];
+  const invitedProfiles = new Set(invitations.map((item) => item.profile_id).filter(Boolean));
+  const inviteState = (item: StaffInvitation) =>
+    item.status === 'pending'
+      ? 'Waiting to send'
+      : item.status === 'processing'
+        ? 'Sending now'
+        : item.status === 'sent'
+          ? `Email sent ${new Date(item.updated_at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
+          : 'Not sent, needs review';
+  async function resend(item: StaffInvitation) {
+    setResending(item.id);
+    try {
+      await authorizedPost('/api/invitations/staff', { name: item.name, email: item.email, role: item.role });
+      await onSaved(undefined, `Invitation for ${item.name} queued again.`);
+    } catch (failure) {
+      await onSaved(undefined, failure instanceof Error ? failure.message : 'The invitation could not be queued.');
+    } finally {
+      setResending('');
+    }
+  }
+  async function cancelInvite(item: StaffInvitation) {
+    if (cancelling !== item.id) {
+      setCancelling(item.id);
+      return;
+    }
+    setResending(item.id);
+    try {
+      if (!supabase) throw new Error('Supabase is unavailable.');
+      const { data: session } = await supabase.auth.getSession();
+      const response = await fetch('/api/invitations/staff', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.session?.access_token}`,
+        },
+        body: JSON.stringify({ id: item.id }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? 'The invitation could not be cancelled.');
+      await onSaved(undefined, `Invitation to ${item.email} cancelled. Its code no longer works.`);
+    } catch (failure) {
+      await onSaved(undefined, failure instanceof Error ? failure.message : 'The invitation could not be cancelled.');
+    } finally {
+      setResending('');
+      setCancelling('');
+    }
+  }
   const uploadClasses = manager ? data.classes : data.classes.filter((item) => item.teacher_id === profile.id);
   const parentLabel = (studentId: string) => {
     const states = data.parent_status.filter((item) => item.student_id === studentId).map((item) => item.state);
@@ -460,7 +512,7 @@ export default function Operations({
                   </h2>
                 </div>
                 {data.people
-                  .filter((person) => person.role !== 'parent')
+                  .filter((person) => person.role !== 'parent' && !invitedProfiles.has(person.id))
                   .map((person) => (
                     <div className="directory-row" key={person.id}>
                       <span className="avatar">{initials(person.name)}</span>
@@ -486,6 +538,56 @@ export default function Operations({
                       )}
                     </div>
                   ))}
+                {!!invitations.length && (
+                  <div className="invite-list">
+                    <h3>
+                      Invitations <span>{invitations.length}</span>
+                    </h3>
+                    {invitations.map((item) => (
+                      <div className="directory-row" key={item.id}>
+                        <span className="avatar">
+                          <Mail size={15} />
+                        </span>
+                        <span>
+                          <strong>{item.name}</strong>
+                          <small>
+                            {roleLabel[item.role]} · {item.email}
+                          </small>
+                          <small className={`invite-state ${item.status}`}>{inviteState(item)}</small>
+                        </span>
+                        {item.status !== 'processing' && (
+                          <span className="invite-actions">
+                            {cancelling !== item.id && (
+                              <button
+                                className="secondary-button"
+                                disabled={resending === item.id}
+                                aria-label={`Resend invitation to ${item.name}`}
+                                onClick={() => void resend(item)}
+                              >
+                                {resending === item.id ? 'Working…' : 'Resend'}
+                              </button>
+                            )}
+                            <button
+                              className={`secondary-button ${cancelling === item.id ? 'danger-button' : ''}`}
+                              disabled={resending === item.id}
+                              aria-label={`Cancel invitation to ${item.email}`}
+                              onClick={() => void cancelInvite(item)}
+                              onBlur={() => setCancelling((current) => (current === item.id ? '' : current))}
+                            >
+                              {cancelling === item.id ? 'Tap again to cancel' : 'Cancel'}
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                    <p className="form-hint">
+                      Invitations are emailed on the next Apps Script run (about every 5 minutes). Someone
+                      moves to the staff list once they finish setting up their account. Resend sends a new
+                      code if the old one expired. Wrong email? Cancel it (its code stops working) and
+                      invite the correct address.
+                    </p>
+                  </div>
+                )}
               </section>
             )}
             <section className="panel">

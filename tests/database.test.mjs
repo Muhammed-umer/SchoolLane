@@ -160,6 +160,15 @@ test('migrations enforce roster chat membership, sibling trips, and dispatch tra
     ).rows[0].id;
     assert.ok(queued);
     await db.query("select queue_staff_invitation('New driver','newdriver@example.com','driver')");
+    // Management sees the queued invitation in its dashboard data; other roles do not.
+    const listed = (await db.query('select dashboard_snapshot() as data')).rows[0].data.staff_invitations;
+    assert.deepEqual(
+      listed.map((item) => [item.email, item.status]),
+      [['newdriver@example.com', 'pending']],
+    );
+    await as(11);
+    assert.equal((await db.query('select * from my_staff_invitations()')).rows.length, 0);
+    await as(10);
     await owner();
     const delivery = (await db.query('select * from claim_staff_invitation($1)', [id(1)])).rows;
     assert.equal(delivery.length, 1);
