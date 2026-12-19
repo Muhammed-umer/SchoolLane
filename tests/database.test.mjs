@@ -144,6 +144,12 @@ test('migrations enforce roster chat membership, sibling trips, and dispatch tra
     await db.query('select set_trip_crew($1,$2,null)', [id(51), id(14)]);
     await db.query("select manage_staff_account($1,'teacher',true)", [id(13)]);
     await db.query('select set_class_teacher($1,$2)', [id(20), id(13)]);
+    // Saving the same teacher again, or renaming the class, must not fail.
+    await db.query('select set_class_teacher($1,$2)', [id(20), id(13)]);
+    await owner();
+    await db.query("update classes set name = name || ' ' where id = $1", [id(20)]);
+    await db.query("update classes set name = trim(name) where id = $1", [id(20)]);
+    await as(10);
     await as(13);
     assert.equal((await visible('select * from classes')).length, 1);
     assert.equal((await visible('select * from rooms')).length, 1);
