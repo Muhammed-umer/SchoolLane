@@ -45,6 +45,7 @@ import {
   type Trip,
   type View,
 } from '../lib/model';
+import { isAuthSessionMissingError } from '@supabase/supabase-js';
 import { configurationError, getSnapshot, supabase } from '../lib/supabase';
 
 // On phones these open from the top-bar bell and the round Messages button instead of the bottom bar.
@@ -152,9 +153,20 @@ export default function Dashboard() {
         setError('This account has no school profile. Ask management to complete the invitation.');
       setLoading(false);
     };
-    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => {
       window.setTimeout(() => {
-        if (active) void loadProfile(session?.user.id);
+        if (!active) return;
+        void loadProfile(session?.user.id);
+        // A saved token can outlive its session (signed out elsewhere, password changed).
+        // The database still accepts it until it expires, but server checks do not, so
+        // confirm the session once on open and return to sign-in if it has ended.
+        if (event === 'INITIAL_SESSION' && session)
+          void client.auth.getUser().then(({ error }) => {
+            if (active && error && isAuthSessionMissingError(error)) {
+              setError('Your sign-in ended on this device. Please sign in again.');
+              void client.auth.signOut({ scope: 'local' });
+            }
+          });
       }, 0);
     });
     return () => {
@@ -407,7 +419,8 @@ export default function Dashboard() {
         await subscription.unsubscribe();
       }
     } finally {
-      await supabase.auth.signOut();
+      // Sign out of this device only; other phones and laptops stay signed in.
+      await supabase.auth.signOut({ scope: 'local' });
       setPushReady(false);
       navigate('overview');
     }

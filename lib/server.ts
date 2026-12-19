@@ -29,6 +29,12 @@ export async function explainProfile(
   if (!header?.startsWith('Bearer ') || header.length < 20)
     return { actor: null, reason: 'No sign-in token reached the server. Sign out and sign in again.' };
   const { data, error } = await admin.auth.getUser(header.slice(7));
+  if (!data.user && error?.name === 'AuthSessionMissingError')
+    return {
+      actor: null,
+      reason:
+        'Your sign-in has ended (for example, you signed out on another device). Sign out here and sign in again.',
+    };
   if (!data.user)
     return {
       actor: null,
