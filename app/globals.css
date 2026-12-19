@@ -334,6 +334,26 @@ a:focus-visible {
   color: var(--muted);
   margin-top: 2px;
 }
+.profile-email {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  margin: 9px 0 4px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #f3f1e9;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.profile-email svg {
+  flex: none;
+  color: var(--accent);
+}
+.profile-email span {
+  overflow-wrap: anywhere;
+}
 .profile-menu p {
   font-size: 11px;
   margin: 12px 0 5px;

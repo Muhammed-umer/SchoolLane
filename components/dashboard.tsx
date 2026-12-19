@@ -14,6 +14,7 @@ import {
   Clock3,
   LayoutDashboard,
   LogOut,
+  Mail,
   MapPinned,
   MessageSquare,
   Navigation,
@@ -90,6 +91,8 @@ export default function Dashboard() {
   const [today, setToday] = useState('');
   const [pushing, setPushing] = useState(false);
   const [pushReady, setPushReady] = useState(false);
+  // The address the person signs in with; shown in the account menu as their username.
+  const [signInEmail, setSignInEmail] = useState('');
   const installApp = useInstallApp();
 
   useLayoutEffect(() => {
@@ -158,6 +161,7 @@ export default function Dashboard() {
         if (!active) return;
         // A fresh sign-in clears the "sign-in ended" message from before.
         if (event === 'SIGNED_IN') setError('');
+        setSignInEmail(session?.user.email ?? '');
         void loadProfile(session?.user.id);
         // A saved token can outlive its session (signed out elsewhere, password changed).
         // The database still accepts it until it expires, but server checks do not, so
@@ -587,6 +591,12 @@ export default function Dashboard() {
                 <div className="profile-menu">
                   <strong>{profile.name}</strong>
                   <small>{roleLabel[profile.role]}</small>
+                  {signInEmail && (
+                    <span className="profile-email" title="Use this email to sign in">
+                      <Mail size={14} aria-hidden="true" />
+                      <span>{signInEmail}</span>
+                    </span>
+                  )}
                   {installApp.state === 'available' && (
                     <button
                       onClick={() => {
