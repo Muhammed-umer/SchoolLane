@@ -48,7 +48,23 @@ test('management can edit, reorder and delete stops and routes safely', async ()
     await as(11);
     await fails('select update_route($1,$2,$3)', [id(40), 'X', '#112233'], /Management access/);
 
+    await fails('select set_route_journey($1,$2)', [id(40), 30], /Management access/);
+    await fails('select set_stop_minutes($1,$2)', [id(42), 10], /Management access/);
+
     await as(10);
+    // Route timing: a journey time and minutes for one stop; out-of-range values are refused,
+    // and changing timing never clears the road path.
+    await db.query('select set_route_journey($1,$2)', [id(40), 35]);
+    await db.query('select set_stop_minutes($1,$2)', [id(42), 12]);
+    assert.deepEqual(
+      await rows('select journey_minutes, (select planned_minutes from route_stops where id = $2) stop_minutes, path is not null has_path from routes where id = $1', [id(40), id(42)]),
+      [{ journey_minutes: 35, stop_minutes: 12, has_path: true }],
+    );
+    await fails('select set_route_journey($1,$2)', [id(40), 0], /between 1 and 240/);
+    await fails('select set_stop_minutes($1,$2)', [id(42), 500], /between 0 and 240/);
+    await db.query('select set_stop_minutes($1,null)', [id(42)]);
+    assert.equal((await rows('select planned_minutes from route_stops where id = $1', [id(42)]))[0].planned_minutes, null);
+
     // Renaming a stop keeps the road path; moving it clears the path.
     await db.query('select update_stop($1,$2,$3,$4)', [id(42), 'East Gate', 11.34, 77.67]);
     assert.ok((await rows('select path from routes where id = $1', [id(40)]))[0].path);

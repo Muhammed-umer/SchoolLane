@@ -20,8 +20,17 @@ export type Route = {
   archived_at?: string | null;
   // The bus that normally drives this route; new schedules on it use this bus.
   vehicle_id?: string | null;
+  // Usual minutes from the first stop to the last; stop times are spread over it by distance.
+  journey_minutes?: number | null;
 };
-export type Stop = Point & { id: string; route_id: string; name: string; sequence: number };
+export type Stop = Point & {
+  id: string;
+  route_id: string;
+  name: string;
+  sequence: number;
+  // Optional: minutes after departure that the bus reaches this stop.
+  planned_minutes?: number | null;
+};
 export type Trip = {
   id: string;
   route_id: string;

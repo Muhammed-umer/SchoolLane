@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { SimulatorButton, SimulatorPanel, useSimulator } from './demo-simulator';
+import BusView from './bus-view';
 import FleetMap from './fleet-map';
 import Messages from './messages';
 import ParentRides from './parent-rides';
@@ -49,6 +50,7 @@ import {
 } from '../lib/model';
 import { isAuthSessionMissingError } from '@supabase/supabase-js';
 import { demoLogins, demoPassword, isDemoEmail } from '../lib/demo';
+import { stopEta } from '../lib/eta';
 import { configurationError, getSnapshot, supabase } from '../lib/supabase';
 
 // On phones these open from the top-bar bell and the round Messages button instead of the bottom bar.
@@ -82,6 +84,8 @@ export default function Dashboard() {
   const [selected, setSelected] = useState('');
   // Live fleet: the bus being monitored ('' = all buses).
   const [focusBus, setFocusBus] = useState('');
+  // Management: the bus whose details dialog is open.
+  const [busView, setBusView] = useState('');
   const [child, setChild] = useState('');
   const contentRef = useRef<HTMLElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -591,6 +595,11 @@ export default function Dashboard() {
             {fleetPositions.length
               ? `The map is following ${watched.label}.`
               : `${watched.label} is not sharing a location right now.`}
+            {manager && (
+              <button className="plain-button" onClick={() => setBusView(watched.id)}>
+                Driver, attender &amp; routes
+              </button>
+            )}
           </small>
         )}
       </div>
@@ -768,6 +777,17 @@ export default function Dashboard() {
                             ),
                         ) ?? shown.riders.find((item) => item.student_id === student.id);
                       const trip = shown.trips.find((item) => item.id === rider?.trip_id);
+                      // When the bus reaches this child: their pickup, or their drop-off once on board.
+                      const time =
+                        trip && rider && (rider.status === 'expected' || rider.status === 'boarded')
+                          ? stopEta(
+                              trip,
+                              shown.routes.find((item) => item.id === trip.route_id),
+                              rider.status === 'expected' ? rider.pickup_stop_id : rider.dropoff_stop_id,
+                              shown.positions.find((item) => item.trip_id === trip.id),
+                              now,
+                            )
+                          : null;
                       return (
                         <button
                           className={`panel child-card ${(child || shown.students[0]?.id) === student.id ? 'active' : ''}`}
@@ -783,7 +803,13 @@ export default function Dashboard() {
                             <small>
                               {shown.vehicles.find((item) => item.id === trip?.vehicle_id)?.label ??
                                 'No trip assigned'}
-                              {trip ? ` · ${trip.departure_time.slice(0, 5)}` : ''}
+                              {time && !time.passed
+                                ? time.minutes != null
+                                  ? ` · bus in ${time.minutes} min`
+                                  : ` · ${rider?.status === 'boarded' ? 'arrives' : 'pickup'} ${time.planned}`
+                                : trip
+                                  ? ` · ${trip.departure_time.slice(0, 5)}`
+                                  : ''}
                             </small>
                           </span>
                           {rider && <Status status={rider.status} />}
@@ -844,7 +870,7 @@ export default function Dashboard() {
                     />
                   </section>
                   {parent ? (
-                    <TripDetails trip={activeTrip} data={shown} now={now} onHome={confirmHome} />
+                    <TripDetails trip={activeTrip} data={shown} now={now} onHome={confirmHome} family />
                   ) : (
                     <section className="panel fleet-panel">
                       <div className="panel-heading">
@@ -935,7 +961,12 @@ export default function Dashboard() {
                     <div className="panel-heading">
                       <h2>Vehicles</h2>
                     </div>
-                    <FleetList data={shown} selected={fleetTrip?.id} onSelect={selectTrip} />
+                    <FleetList
+                      data={shown}
+                      selected={fleetTrip?.id}
+                      onSelect={selectTrip}
+                      onDetails={manager ? setBusView : undefined}
+                    />
                   </section>
                 </div>
                 <TripDetails
@@ -949,6 +980,7 @@ export default function Dashboard() {
                   onTrip={canStart ? updateTrip : undefined}
                   onStop={canStart ? recordStop : undefined}
                   onHome={parent ? confirmHome : undefined}
+                  family={parent}
                   gpsControl={
                     fleetTrip?.status === 'running' &&
                     ((profile.role === 'driver' && fleetTrip.driver_id === profile.id) ||
@@ -1014,6 +1046,21 @@ export default function Dashboard() {
               />
             )}
           </div>
+          {busView && (
+            <BusView
+              key={busView}
+              vehicleId={busView}
+              data={shown}
+              now={now}
+              onClose={() => setBusView('')}
+              onMonitor={(id) => {
+                setBusView('');
+                setFocusBus(id);
+                setSelected(shown.trips.find((trip) => trip.vehicle_id === id && trip.status === 'running')?.id ?? '');
+                navigate('fleet');
+              }}
+            />
+          )}
         </main>
         <nav
           className="mobile-nav"

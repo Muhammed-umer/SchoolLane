@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight, BusFront, Check, Clock3, MapPin, Radio, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, BusFront, Check, Clock3, Info, MapPin, Radio, Users, X } from 'lucide-react';
+import { lateText, stopEta } from '../lib/eta';
 import { stopPassed, trackingText, type Rider, type Snapshot, type Stop, type Trip } from '../lib/model';
 
 export function Status({ status }: { status: string }) {
@@ -41,6 +42,7 @@ export function TripDetails({
   canDropOff = true,
   gpsControl,
   picker,
+  family = false,
   emptyText = 'Select a trip to see its stops and roster.',
 }: {
   trip?: Trip;
@@ -54,6 +56,8 @@ export function TripDetails({
   gpsControl?: ReactNode;
   // Shown above the trip, e.g. the bus picker on Live fleet.
   picker?: ReactNode;
+  // Parent view: show when the bus reaches each of their children's stops.
+  family?: boolean;
   emptyText?: string;
 }) {
   if (!trip)
@@ -79,6 +83,23 @@ export function TripDetails({
   // are listed in a warning and dropped off from the roster.
   const checkStop = trip.status === 'running' && nextIndex >= 0 ? stops[nextIndex] : undefined;
   const overdue = onBoard.filter((item) => stopPassed(trip, item.dropoff_stop_id, route));
+  const eta = (stopId: string) => stopEta(trip, route, stopId, position, now);
+  // For a parent: each child's next stop on this trip (pickup while waiting, drop-off on board).
+  const arrivals = family
+    ? riders
+        .filter((item) => item.status === 'expected' || item.status === 'boarded')
+        .map((item) => {
+          const pickup = item.status === 'expected';
+          const stopId = pickup ? item.pickup_stop_id : item.dropoff_stop_id;
+          return {
+            rider: item,
+            pickup,
+            stop: stops.find((stop) => stop.id === stopId),
+            time: eta(stopId),
+          };
+        })
+        .filter((item) => item.stop && item.time && !item.time.passed)
+    : [];
   return (
     <section className="panel trip-panel">
       {picker}
@@ -96,9 +117,33 @@ export function TripDetails({
         </span>
         <span>
           <Clock3 size={15} />
-          {trip.eta_minutes != null ? `ETA ${trip.eta_minutes} min` : trip.departure_time.slice(0, 5)}
+          {trip.status === 'running' && nextIndex >= 0 && eta(stops[nextIndex].id)?.minutes != null
+            ? `Next stop in ${eta(stops[nextIndex].id)!.minutes} min`
+            : `Leaves ${trip.departure_time.slice(0, 5)}`}
         </span>
       </div>
+      {arrivals.map(({ rider, pickup, stop, time }) => (
+        <div className="family-eta" key={rider.id} role="status">
+          <Clock3 size={18} aria-hidden="true" />
+          <div>
+            <strong>
+              {nameOf(rider)} · {pickup ? 'pickup' : 'drop-off'} at {stop!.name}
+            </strong>
+            {time!.minutes != null ? (
+              <span>
+                Bus arrives in about <b>{time!.minutes < 1 ? 'under a minute' : `${time!.minutes} min`}</b> ·{' '}
+                {time!.at}
+                {lateText(time!.late) && <em className={(time!.late ?? 0) > 2 ? 'late' : ''}> · {lateText(time!.late)}</em>}
+              </span>
+            ) : (
+              <span>
+                Planned {pickup ? 'pickup' : 'arrival'} at <b>{time!.planned}</b>
+                {trip.status === 'running' ? ' · waiting for the bus GPS' : ''}
+              </span>
+            )}
+          </div>
+        </div>
+      ))}
       <ol className="timeline">
         {stops.map((stop, index) => {
           const complete =
@@ -112,7 +157,17 @@ export function TripDetails({
               </span>
               <div>
                 <strong>{stop.name}</strong>
-                <small>{complete ? 'Passed' : next ? 'Next stop' : 'Upcoming'}</small>
+                <small>
+                  {(() => {
+                    if (complete) return 'Passed';
+                    const time = eta(stop.id);
+                    const label = next ? 'Next stop' : 'Upcoming';
+                    if (!time) return label;
+                    if (time.minutes != null)
+                      return `${label} · about ${time.at} (in ${time.minutes} min)`;
+                    return `${label} · planned ${time.planned}`;
+                  })()}
+                </small>
               </div>
             </li>
           );
@@ -288,10 +343,13 @@ export function FleetList({
   data,
   selected,
   onSelect,
+  onDetails,
 }: {
   data: Snapshot;
   selected?: string;
   onSelect: (id: string) => void;
+  // Management: opens the bus details (crew, routes, schedules).
+  onDetails?: (vehicleId: string) => void;
 }) {
   return (
     <div className="fleet-list">
@@ -309,7 +367,7 @@ export function FleetList({
             : vehicle.available
               ? 'available'
               : 'unavailable';
-        return (
+        const item = (
           <button
             key={vehicle.id}
             type="button"
@@ -328,6 +386,21 @@ export function FleetList({
             </span>
             <Status status={status} />
           </button>
+        );
+        if (!onDetails) return item;
+        return (
+          <div className="fleet-row" key={vehicle.id}>
+            {item}
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`${vehicle.label} details: driver, attender and routes`}
+              title="Driver, attender & routes"
+              onClick={() => onDetails(vehicle.id)}
+            >
+              <Info size={17} />
+            </button>
+          </div>
         );
       })}
     </div>

@@ -32,6 +32,7 @@ import { supabase } from '../lib/supabase';
 import { Status, TripTable } from './trips';
 import StaffDialog, { type StaffSelection } from './staff-dialog';
 import RosterUpload from './roster-upload';
+import BusView from './bus-view';
 import ClassView from './class-view';
 import StaffUpload from './staff-upload';
 import StopPicker from './stop-picker';
@@ -90,6 +91,7 @@ export default function Operations({
   const [trackerVehicle, setTrackerVehicle] = useState<Vehicle | null>(null);
   const [rosterClass, setRosterClass] = useState<string | null>(null);
   const [openClass, setOpenClass] = useState('');
+  const [openBus, setOpenBus] = useState('');
   const [staffUpload, setStaffUpload] = useState(false);
   const [resending, setResending] = useState('');
   const [cancelling, setCancelling] = useState('');
@@ -343,6 +345,13 @@ export default function Operations({
                     <Status status={vehicle.available ? 'available' : 'unavailable'} />
                     <button
                       className="secondary-button"
+                      aria-label={`${vehicle.label}: driver, attender, routes and schedules`}
+                      onClick={() => setOpenBus(vehicle.id)}
+                    >
+                      <Eye size={15} /> Details
+                    </button>
+                    <button
+                      className="secondary-button"
                       aria-label={`Set up background tracker for ${vehicle.label}`}
                       onClick={() => setTrackerVehicle(vehicle)}
                     >
@@ -546,6 +555,9 @@ export default function Operations({
           onClose={() => setStaffSelection(null)}
           onSaved={onSaved}
         />
+      )}
+      {openBus && (
+        <BusView key={openBus} vehicleId={openBus} data={data} now={Date.now()} onClose={() => setOpenBus('')} />
       )}
       {openClass && (
         <ClassView
@@ -781,6 +793,14 @@ function EditDialog({
               ['#a65d15', 'Amber'],
               ['#784ac8', 'Violet'],
             ])}
+            <label>
+              Journey time, first stop to last (minutes)
+              <input type="number" name="journey_minutes" min={1} max={240} placeholder="e.g. 35" />
+            </label>
+            <p className="form-hint">
+              Parents see each stop’s expected time from this. Leave it empty to estimate it from the distance
+              between stops; you can set exact minutes for single stops later.
+            </p>
           </>
         )}
         {kind === 'stop' && (
@@ -789,6 +809,10 @@ function EditDialog({
             {field('name', 'Stop name')}
             {field('sequence', 'Stop order', 'number', undefined, { min: 1, max: 250 })}
             <p className="form-hint">If another stop has this number, it and the stops after it move down one.</p>
+            <label>
+              Minutes after the bus leaves (optional)
+              <input type="number" name="planned_minutes" min={0} max={240} placeholder="Estimated if empty" />
+            </label>
             <StopPicker
               colors={Object.fromEntries(liveRoutes.map((item) => [item.id, item.color]))}
               nearby={
@@ -977,13 +1001,23 @@ function buildPayload(
   switch (kind) {
     case 'vehicle':
       return { label: values.label, plate: values.plate, seats: Number(values.seats) };
-    case 'stop':
+    case 'route':
       return {
-        ...values,
+        name: values.name,
+        color: values.color,
+        // Only sent when filled in, so adding a route never depends on the timing columns.
+        ...(values.journey_minutes ? { journey_minutes: Number(values.journey_minutes) } : {}),
+      };
+    case 'stop': {
+      const { planned_minutes: planned, ...rest } = values;
+      return {
+        ...rest,
         lat: Number(values.lat),
         lng: Number(values.lng),
         sequence: Number(values.sequence),
+        ...(planned ? { planned_minutes: Number(planned) } : {}),
       };
+    }
     case 'trip':
       return {
         ...values,

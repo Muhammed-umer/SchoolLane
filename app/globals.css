@@ -3209,17 +3209,36 @@ a:focus-visible {
   flex: 1 1 140px;
   min-width: 0;
 }
-.add-student-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 14px;
-  padding: 12px;
-  border: 1px dashed var(--line);
-  border-radius: 11px;
+/* Inputs inside the class view use the same look as the app's other forms. */
+.class-view input,
+.class-view select {
+  min-width: 0;
+  height: 38px;
+  border: 1px solid #d8dbd0;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.add-student-row h3,
+.class-view input::placeholder {
+  color: #9aa094;
+}
+.class-view input:focus,
+.class-view select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #36684433;
+}
+.class-view input:user-invalid {
+  border-color: #c9485b;
+}
+.inline-parent .primary-button,
+.inline-parent .plain-button {
+  min-height: 38px;
+}
 .unlinked-parents h3 {
   display: flex;
   align-items: center;
@@ -3228,16 +3247,127 @@ a:focus-visible {
   margin: 0 0 4px;
   font-size: 13px;
 }
-.add-student-row input {
-  flex: 1 1 150px;
-  min-width: 0;
+.add-student {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fafaf5;
+  display: grid;
+  gap: 14px;
 }
-.add-student-row input[name='rollNumber'] {
-  flex: 0 1 90px;
+.add-student-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
 }
-.add-student-row .form-hint {
-  width: 100%;
+.add-student-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #e3efe6;
+  color: var(--accent);
+}
+.add-student-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.add-student-head p {
   margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.add-student-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.add-student fieldset {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid #e3e2d8;
+  border-radius: 11px;
+  background: #fff;
+}
+.add-student legend {
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #5b6656;
+}
+.add-student legend small {
+  margin-left: 4px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.add-student label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: #495849;
+  font-size: 12px;
+  font-weight: 800;
+}
+.add-student fieldset {
+  align-items: flex-end;
+}
+.add-student label b {
+  color: #b23b4d;
+}
+.add-student label.grow {
+  flex: 1 1 0;
+}
+.add-student label.narrow {
+  flex: 0 0 96px;
+}
+.add-student input {
+  width: 100%;
+}
+.add-student-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.add-student-foot .form-hint {
+  margin: 0;
+  max-width: 560px;
+}
+.add-student-foot .primary-button {
+  flex: none;
+  min-height: 40px;
+  padding: 8px 18px;
+}
+@media (max-width: 760px) {
+  .add-student-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .add-student-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .add-student-foot .primary-button {
+    justify-content: center;
+  }
+}
+@media (max-width: 420px) {
+  .add-student fieldset {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .add-student label.narrow {
+    flex: 1 1 auto;
+  }
 }
 .unlinked-parents {
   margin-top: 14px;
@@ -3306,5 +3436,152 @@ a:focus-visible {
     width: 128px;
     padding: 4px 7px;
     border-radius: 8px;
+  }
+}
+
+/* Planned minutes after departure on each stop (Routes & stops) */
+.stop-main .stop-time {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f0f0e8;
+  color: #5c6457;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.stop-main .stop-time.set {
+  background: #e3efe6;
+  color: var(--accent);
+}
+
+/* Parent: when the bus reaches their child's stop */
+.family-eta {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 12px;
+  padding: 11px 13px;
+  border: 1px solid #cfe3d5;
+  border-radius: 12px;
+  background: #eef6f0;
+  color: #24503a;
+}
+.family-eta > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.family-eta > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.family-eta strong {
+  font-size: 13px;
+}
+.family-eta span {
+  font-size: 13px;
+}
+.family-eta b {
+  font-size: 15px;
+}
+.family-eta em {
+  font-style: normal;
+  font-weight: 700;
+}
+.family-eta em.late {
+  color: #9f2636;
+}
+
+/* Management: bus details */
+.edit-dialog.bus-view {
+  width: min(860px, calc(100% - 20px));
+  overflow-y: auto;
+}
+.bus-view .dialog-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bus-view .dialog-heading h2 small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.class-summary.bus-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.class-summary.bus-summary strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.bus-live {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--route);
+  border-radius: 11px;
+  background: #fbfbf7;
+}
+.bus-live h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+}
+.bus-live p {
+  margin: 0;
+  font-size: 13px;
+}
+.bus-live p svg {
+  vertical-align: -2px;
+}
+.bus-live .secondary-button {
+  justify-self: start;
+}
+.route-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4px #e3e2d8;
+  margin: 0 6px;
+}
+.bus-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-weight: 800;
+}
+.bus-table td,
+.bus-table th {
+  white-space: nowrap;
+}
+.bus-view .warn {
+  color: #9f2636;
+  font-weight: 800;
+}
+.fleet-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fleet-row .fleet-item {
+  flex: 1;
+  min-width: 0;
+}
+.bus-picker small .plain-button {
+  margin-left: 8px;
+  font-size: 12px;
+  min-height: 0;
+  padding: 0;
+}
+@media (max-width: 640px) {
+  .class-summary.bus-summary {
+    grid-template-columns: 1fr 1fr;
   }
 }

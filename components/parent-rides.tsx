@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CalendarX2, Undo2 } from 'lucide-react';
+import { stopEta } from '../lib/eta';
 import { stopPassed, type Rider, type Snapshot } from '../lib/model';
 import { Status } from './trips';
 
@@ -67,14 +68,16 @@ export default function ParentRides({
               const child = data.students.find((item) => item.id === rider.student_id)?.name ?? 'Your child';
               const pickup = route?.stops.find((item) => item.id === rider.pickup_stop_id)?.name;
               const open = !stopPassed(trip, rider.pickup_stop_id, route);
+              const planned = stopEta(trip, route, rider.pickup_stop_id)?.planned;
               const byParent = rider.status === 'absent' && !!rider.absence_reported_by;
               return (
                 <div className={`parent-ride ${rider.status === 'absent' ? 'off' : ''}`} key={rider.id}>
                   <div>
                     <strong>{child}</strong>
                     <small>
-                      {trip.label} · {trip.departure_time.slice(0, 5)}
-                      {pickup ? ` · from ${pickup}` : ''}
+                      {trip.label}
+                      {pickup ? ` · pickup at ${pickup}` : ''}
+                      {planned ? ` around ${planned}` : ` · bus leaves ${trip.departure_time.slice(0, 5)}`}
                     </small>
                   </div>
                   <div className="parent-ride-actions">

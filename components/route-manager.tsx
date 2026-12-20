@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { authorizedPost, failureText } from '../lib/api';
+import { addClock, journeyText, plannedMinutes } from '../lib/eta';
 import { dateInput, weekdayLabels, type Route, type Snapshot, type Stop, type Trip } from '../lib/model';
 import { supabase } from '../lib/supabase';
 import StopPicker from './stop-picker';
@@ -99,6 +100,7 @@ export default function RouteManager({
   const className = (id?: string) => data.classes.find((item) => item.id === id)?.name ?? '';
   const scheduleLabel = (id: string) => schedules.find((plan) => plan.id === id)?.label ?? '';
   const lastStop = route.stops[route.stops.length - 1];
+  const plan = plannedMinutes(route);
 
   // Redraw the road line after the stops change shape, if the route followed roads before.
   async function redraw(target: Route, message: string) {
@@ -162,6 +164,7 @@ export default function RouteManager({
             <p>
               {route.stops.length} stops · {new Set(riders.map((rider) => rider.student_id)).size} students ·{' '}
               {route.path?.length ? 'Follows roads' : 'Straight-line preview'}
+              {journeyText(route) ? ` · ${journeyText(route)}` : ''}
             </p>
           </div>
           {manager && (
@@ -364,6 +367,18 @@ export default function RouteManager({
                         {drops.length ? `${drops.length} drop-off${drops.length === 1 ? '' : 's'}` : ''}
                       </small>
                     </span>
+                    {route.stops.length > 1 && (
+                      <span
+                        className={`stop-time ${stop.planned_minutes != null ? 'set' : ''}`}
+                        title={
+                          stop.planned_minutes != null
+                            ? 'Set for this stop'
+                            : 'Estimated from the journey time and distance'
+                        }
+                      >
+                        {index === 0 ? 'Start' : `+${plan.get(stop.id) ?? 0} min`}
+                      </span>
+                    )}
                     <ChevronDown size={16} className="stop-chevron" aria-hidden="true" />
                   </button>
                   {manager && (
@@ -441,7 +456,11 @@ export default function RouteManager({
                 </strong>
                 <small>
                   {data.vehicles.find((item) => item.id === schedule.vehicle_id)?.label ?? 'Vehicle'} ·{' '}
-                  {schedule.departure_time.slice(0, 5)} · {schedule.weekdays.map((day) => weekdayLabels[day - 1]).join(', ')}
+                  {schedule.departure_time.slice(0, 5)}
+                  {lastStop && route.stops.length > 1
+                    ? `–${addClock(schedule.departure_time, plan.get(lastStop.id) ?? 0)}`
+                    : ''}{' '}
+                  · {schedule.weekdays.map((day) => weekdayLabels[day - 1]).join(', ')}
                   {schedule.ends_on ? ` · until ${schedule.ends_on}` : ''} · {count} students
                 </small>
               </span>
@@ -480,13 +499,17 @@ export default function RouteManager({
           route={dialog.route}
           onClose={() => setDialog(null)}
           onSaved={onSaved}
-          save={async (name, color) => {
+          save={async (name, color, journey) => {
             const result = await supabase!.rpc('update_route', {
               target_route: dialog.route.id,
               new_name: name,
               new_color: color,
             });
             if (result.error) throw result.error;
+            if (journey !== (dialog.route.journey_minutes ?? null)) {
+              const timing = await supabase!.rpc('set_route_journey', { target_route: dialog.route.id, minutes: journey });
+              if (timing.error) throw timing.error;
+            }
             return `${name} saved.`;
           }}
         />
@@ -498,7 +521,9 @@ export default function RouteManager({
           colors={Object.fromEntries(routes.map((item) => [item.id, item.color]))}
           running={!!running}
           onClose={() => setDialog(null)}
-          save={async (name, lat, lng) => {
+          estimate={plan.get(dialog.stop.id) ?? 0}
+          first={dialog.stop.id === route.stops[0]?.id}
+          save={async (name, lat, lng, minutes) => {
             const result = await supabase!.rpc('update_stop', {
               target_stop: dialog.stop.id,
               new_name: name,
@@ -506,6 +531,10 @@ export default function RouteManager({
               new_lng: lng,
             });
             if (result.error) throw result.error;
+            if (minutes !== (dialog.stop.planned_minutes ?? null)) {
+              const timing = await supabase!.rpc('set_stop_minutes', { target_stop: dialog.stop.id, minutes });
+              if (timing.error) throw timing.error;
+            }
             const moved = Math.abs(lat - dialog.stop.lat) > 1e-7 || Math.abs(lng - dialog.stop.lng) > 1e-7;
             return moved ? redraw(dialog.route, `${name} saved.`) : `${name} saved.`;
           }}
@@ -622,18 +651,21 @@ function RouteDialog({
 }: {
   route: Route;
   onClose: () => void;
-  save: (name: string, color: string) => Promise<string>;
+  save: (name: string, color: string, journey: number | null) => Promise<string>;
   onSaved: Saved;
 }) {
   const { busy, error, run } = useSubmit(onSaved, onClose);
   const [color, setColor] = useState(route.color);
+  const estimate = plannedMinutes({ ...route, journey_minutes: null }).get(route.stops[route.stops.length - 1]?.id ?? '');
   const choices = colours.some(([value]) => value.toLowerCase() === route.color.toLowerCase())
     ? colours
     : [[route.color, 'Current'] as [string, string], ...colours];
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const name = String(new FormData(event.currentTarget).get('name') ?? '').trim();
-    void run(() => save(name, color));
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get('name') ?? '').trim();
+    const journey = String(form.get('journey') ?? '').trim();
+    void run(() => save(name, color, journey ? Number(journey) : null));
   }
   return (
     <Modal title="Edit route" busy={busy} onClose={onClose}>
@@ -642,6 +674,21 @@ function RouteDialog({
           Route name
           <input name="name" required maxLength={100} defaultValue={route.name} />
         </label>
+        <label>
+          Journey time, first stop to last (minutes)
+          <input
+            name="journey"
+            type="number"
+            min={1}
+            max={240}
+            defaultValue={route.journey_minutes ?? ''}
+            placeholder={estimate ? `About ${estimate} min if left empty` : 'e.g. 35'}
+          />
+        </label>
+        <p className="form-hint">
+          Parents see each stop’s expected time from this: stops are spaced by distance between departure and
+          the last stop. Set exact minutes for a single stop with its edit button.
+        </p>
         <fieldset className="colour-choices">
           <legend>Route colour (also the colour of its bus and stops on the map)</legend>
           {choices.map(([value, caption]) => (
@@ -681,6 +728,8 @@ function StopDialog({
   stop,
   colors,
   running,
+  estimate,
+  first,
   onClose,
   save,
   onSaved,
@@ -689,16 +738,24 @@ function StopDialog({
   stop: Stop;
   colors: Record<string, string>;
   running: boolean;
+  estimate: number;
+  first: boolean;
   onClose: () => void;
-  save: (name: string, lat: number, lng: number) => Promise<string>;
+  save: (name: string, lat: number, lng: number, minutes: number | null) => Promise<string>;
   onSaved: Saved;
 }) {
   const { busy, error, run } = useSubmit(onSaved, onClose);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const minutes = String(form.get('minutes') ?? '').trim();
     void run(() =>
-      save(String(form.get('name') ?? '').trim(), Number(form.get('lat')), Number(form.get('lng'))),
+      save(
+        String(form.get('name') ?? '').trim(),
+        Number(form.get('lat')),
+        Number(form.get('lng')),
+        minutes ? Number(minutes) : null,
+      ),
     );
   }
   return (
@@ -708,6 +765,19 @@ function StopDialog({
           Stop name
           <input name="name" required maxLength={100} defaultValue={stop.name} />
         </label>
+        {!first && (
+          <label>
+            Minutes after the bus leaves
+            <input
+              name="minutes"
+              type="number"
+              min={0}
+              max={240}
+              defaultValue={stop.planned_minutes ?? ''}
+              placeholder={`Estimated: ${estimate} min`}
+            />
+          </label>
+        )}
         {running && (
           <p className="form-hint">A bus is running this route: you can rename the stop now and move it after the trip.</p>
         )}

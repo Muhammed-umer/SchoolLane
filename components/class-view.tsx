@@ -335,27 +335,53 @@ export default function ClassView({
       </div>
 
       {canEdit && (
-        <form className="add-student-row" onSubmit={(event) => void addStudent(event)}>
-          <h3>
-            <UserPlus size={16} /> Add a student
-          </h3>
-          <input name="studentName" required maxLength={100} placeholder="Student name" aria-label="Student name" />
-          <input name="rollNumber" maxLength={20} placeholder="Roll no." aria-label="Roll number" />
-          <input name="parentName" maxLength={100} placeholder="Parent name (optional)" aria-label="Parent name" />
-          <input
-            name="email"
-            type="email"
-            maxLength={254}
-            placeholder="Parent email (optional)"
-            aria-label="Parent email"
-          />
-          <button className="primary-button" disabled={busy}>
-            {busy ? 'Saving…' : 'Add'}
-          </button>
-          <p className="form-hint">
-            A parent email sends them an invitation with a one-time code. To put the student on a bus, use Add student
-            to schedule on Routes & stops.
-          </p>
+        <form className="add-student" onSubmit={(event) => void addStudent(event)}>
+          <div className="add-student-head">
+            <span className="add-student-icon">
+              <UserPlus size={17} />
+            </span>
+            <div>
+              <h3>Add a student</h3>
+              <p>Adds a new student to {schoolClass?.name ?? 'this class'}. Parent details are optional.</p>
+            </div>
+          </div>
+          <div className="add-student-grid">
+            <fieldset>
+              <legend>Student</legend>
+              <label className="grow">
+                <span>
+                  Student name <b aria-hidden="true">*</b>
+                </span>
+                <input name="studentName" required maxLength={100} placeholder="e.g. Riya Sharma" autoComplete="off" />
+              </label>
+              <label className="narrow">
+                Roll no.
+                <input name="rollNumber" maxLength={20} placeholder="e.g. 21" autoComplete="off" />
+              </label>
+            </fieldset>
+            <fieldset>
+              <legend>
+                Parent <small>optional</small>
+              </legend>
+              <label className="grow">
+                Parent name
+                <input name="parentName" maxLength={100} placeholder="e.g. Meena Sharma" autoComplete="off" />
+              </label>
+              <label className="grow">
+                Parent email
+                <input name="email" type="email" maxLength={254} placeholder="parent@example.com" autoComplete="off" />
+              </label>
+            </fieldset>
+          </div>
+          <div className="add-student-foot">
+            <p className="form-hint">
+              With an email, the parent gets an invitation with a one-time code. To put the student on a bus, use
+              Add student to schedule on Routes &amp; stops.
+            </p>
+            <button className="primary-button" disabled={busy}>
+              <Plus size={15} /> {busy ? 'Saving…' : 'Add student'}
+            </button>
+          </div>
         </form>
       )}
 
