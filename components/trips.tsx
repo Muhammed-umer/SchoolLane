@@ -40,6 +40,8 @@ export function TripDetails({
   now,
   canDropOff = true,
   gpsControl,
+  picker,
+  emptyText = 'Select a trip to see its stops and roster.',
 }: {
   trip?: Trip;
   data: Snapshot;
@@ -50,14 +52,18 @@ export function TripDetails({
   onHome?: (rider: Rider) => Promise<void>;
   canDropOff?: boolean;
   gpsControl?: ReactNode;
+  // Shown above the trip, e.g. the bus picker on Live fleet.
+  picker?: ReactNode;
+  emptyText?: string;
 }) {
   if (!trip)
     return (
       <section className="panel trip-panel">
+        {picker}
         <div className="panel-heading">
           <h2>Trip details</h2>
         </div>
-        <p className="empty-note">Select a trip to see its stops and roster.</p>
+        <p className="empty-note">{emptyText}</p>
       </section>
     );
   const vehicle = data.vehicles.find((item) => item.id === trip.vehicle_id);
@@ -75,6 +81,7 @@ export function TripDetails({
   const overdue = onBoard.filter((item) => stopPassed(trip, item.dropoff_stop_id, route));
   return (
     <section className="panel trip-panel">
+      {picker}
       <div className="panel-heading">
         <div>
           <h2>{vehicle?.label ?? 'Assigned vehicle'}</h2>

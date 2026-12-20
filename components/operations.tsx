@@ -5,6 +5,7 @@ import {
   BusFront,
   CalendarClock,
   CalendarOff,
+  ChevronDown,
   GraduationCap,
   Mail,
   MapPin,
@@ -166,6 +167,26 @@ export default function Operations({
     if (states.some((state) => state === 'sent' || state === 'invited')) return 'Parent invited';
     return 'Parent invite queued';
   };
+  // Students grouped by class, in roll-number order (then name), classes in name order.
+  const byRoll = (a: (typeof data.students)[number], b: (typeof data.students)[number]) =>
+    (Number.parseInt(a.roll_number ?? '', 10) || Infinity) - (Number.parseInt(b.roll_number ?? '', 10) || Infinity) ||
+    a.name.localeCompare(b.name);
+  const studentGroups = [
+    ...data.classes.map((item) => ({
+      id: item.id,
+      name: item.name,
+      teacher: data.people.find((person) => person.id === item.teacher_id)?.name ?? '',
+      students: data.students.filter((student) => student.class_id === item.id).sort(byRoll),
+    })),
+    {
+      id: 'other',
+      name: 'Other students',
+      teacher: '',
+      students: data.students
+        .filter((student) => !data.classes.some((item) => item.id === student.class_id))
+        .sort(byRoll),
+    },
+  ].filter((group) => group.students.length);
   const [actionError, setActionError] = useState('');
   const [working, setWorking] = useState('');
   async function act(key: string, task: () => Promise<string | undefined>) {
@@ -595,20 +616,44 @@ export default function Operations({
             )}
             <section className="panel">
               <div className="panel-heading">
-                <h2>Students</h2>
-              </div>
-              {data.students.map((student) => (
-                <div className="directory-row" key={student.id}>
-                  <span className="avatar">{initials(student.name)}</span>
-                  <span>
-                    <strong>{student.name}</strong>
-                    <small>
-                      {data.classes.find((item) => item.id === student.class_id)?.name ?? 'Class roster'}
-                      {student.roll_number ? ` · Roll ${student.roll_number}` : ''} ·{' '}
-                      {parentLabel(student.id)}
-                    </small>
-                  </span>
+                <div>
+                  <h2>Students</h2>
+                  {!!data.students.length && (
+                    <p>
+                      {data.students.length} students in {studentGroups.length}{' '}
+                      {studentGroups.length === 1 ? 'class' : 'classes'}
+                    </p>
+                  )}
                 </div>
+              </div>
+              {studentGroups.map((group) => (
+                <details className="class-group" key={group.id} open={studentGroups.length === 1}>
+                  <summary>
+                    <span className="square-icon green">
+                      <UsersRound size={16} />
+                    </span>
+                    <span className="class-group-name">
+                      <strong>{group.name}</strong>
+                      <small>
+                        {group.students.length} {group.students.length === 1 ? 'student' : 'students'}
+                        {group.teacher ? ` · ${group.teacher}` : ''}
+                      </small>
+                    </span>
+                    <ChevronDown size={17} className="class-group-arrow" aria-hidden="true" />
+                  </summary>
+                  {group.students.map((student) => (
+                    <div className="directory-row" key={student.id}>
+                      <span className="avatar">{initials(student.name)}</span>
+                      <span>
+                        <strong>{student.name}</strong>
+                        <small>
+                          {student.roll_number ? `Roll ${student.roll_number} · ` : ''}
+                          {parentLabel(student.id)}
+                        </small>
+                      </span>
+                    </div>
+                  ))}
+                </details>
               ))}
               {!data.students.length && <p className="empty-note">No students on your rosters.</p>}
             </section>

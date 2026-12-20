@@ -80,6 +80,8 @@ export default function Dashboard() {
   const [data, setData] = useState<Snapshot>(emptySnapshot);
   const [view, setView] = useState<View>('overview');
   const [selected, setSelected] = useState('');
+  // Live fleet: the bus being monitored ('' = all buses).
+  const [focusBus, setFocusBus] = useState('');
   const [child, setChild] = useState('');
   const contentRef = useRef<HTMLElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -501,6 +503,85 @@ export default function Dashboard() {
       ? shown.routes.filter((route) => route.id === activeTrip.route_id)
       : shown.routes;
 
+  // Monitoring one bus on Live fleet: its current trip (running, else today's next, else latest),
+  // or the trip picked for it. The map then shows only that bus and its route, and follows it.
+  const busTrips = (vehicleId: string) => shown.trips.filter((trip) => trip.vehicle_id === vehicleId);
+  const tripForBus = (vehicleId: string) => {
+    const trips = busTrips(vehicleId);
+    const picked = trips.find((trip) => trip.id === selected);
+    const live = trips.find((trip) => trip.status === 'running');
+    if (picked && (picked.status === 'running' || !live)) return picked;
+    return (
+      live ??
+      trips.find((trip) => trip.status === 'scheduled' && trip.service_date === today) ??
+      [...trips].filter((trip) => !today || trip.service_date <= today).pop() ??
+      trips[0]
+    );
+  };
+  const watched = shown.vehicles.find((vehicle) => vehicle.id === focusBus);
+  const fleetTrip = watched ? tripForBus(watched.id) : activeTrip;
+  const fleetRoutes = watched
+    ? shown.routes.filter(
+        (route) =>
+          route.id === fleetTrip?.route_id ||
+          (!fleetTrip && shown.schedules.some((plan) => plan.vehicle_id === watched.id && plan.route_id === route.id)),
+      )
+    : mappedRoutes;
+  const fleetPositions = watched
+    ? shown.positions.filter((item) => busTrips(watched.id).some((trip) => trip.id === item.trip_id))
+    : shown.positions;
+  const selectTrip = (id: string) => {
+    setSelected(id);
+    if (focusBus) setFocusBus(shown.trips.find((trip) => trip.id === id)?.vehicle_id ?? focusBus);
+  };
+  const busColor = (vehicleId: string) => {
+    const trip = tripForBus(vehicleId);
+    const routeId = trip?.route_id ?? shown.schedules.find((plan) => plan.vehicle_id === vehicleId)?.route_id;
+    return shown.routes.find((route) => route.id === routeId)?.color ?? '#9aa391';
+  };
+  const busPicker =
+    !parent && shown.vehicles.length > 1 ? (
+      <div className="bus-picker">
+        <span className="bus-picker-label">Monitor</span>
+        <div className="bus-picker-options" role="group" aria-label="Choose a bus to monitor">
+          <button
+            type="button"
+            className={`bus-chip ${!watched ? 'active' : ''}`}
+            aria-pressed={!watched}
+            onClick={() => setFocusBus('')}
+          >
+            All buses
+          </button>
+          {shown.vehicles.map((vehicle) => {
+            const live = busTrips(vehicle.id).some((trip) => trip.status === 'running');
+            return (
+              <button
+                key={vehicle.id}
+                type="button"
+                className={`bus-chip ${watched?.id === vehicle.id ? 'active' : ''}`}
+                aria-pressed={watched?.id === vehicle.id}
+                title={live ? `${vehicle.label} is on a trip` : vehicle.label}
+                onClick={() => {
+                  setFocusBus(vehicle.id);
+                  setSelected(tripForBus(vehicle.id)?.id ?? '');
+                }}
+              >
+                <i style={{ background: busColor(vehicle.id) }} className={live ? 'live' : ''} />
+                {vehicle.label}
+              </button>
+            );
+          })}
+        </div>
+        {watched && (
+          <small>
+            {fleetPositions.length
+              ? `The map is following ${watched.label}.`
+              : `${watched.label} is not sharing a location right now.`}
+          </small>
+        )}
+      </div>
+    ) : undefined;
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -817,12 +898,21 @@ export default function Dashboard() {
                       </div>
                     </div>
                     <FleetMap
-                      routes={mappedRoutes}
+                      key={focusBus || 'all'}
+                      routes={fleetRoutes}
                       trips={shown.trips}
                       vehicles={shown.vehicles}
-                      positions={shown.positions}
-                      selected={activeTrip?.id}
-                      onSelect={setSelected}
+                      positions={fleetPositions}
+                      selected={fleetTrip?.id}
+                      onSelect={(id) => {
+                        // Clicking a bus on the map monitors just that bus.
+                        setSelected(id);
+                        const bus = shown.trips.find((trip) => trip.id === id)?.vehicle_id;
+                        if (bus && !parent) setFocusBus(bus);
+                      }}
+                      follow={!!watched}
+                      focusLabel={watched?.label}
+                      onShowAll={() => setFocusBus('')}
                     />
                   </section>
                   <SimulatorPanel sim={simulator} />
@@ -830,11 +920,13 @@ export default function Dashboard() {
                     <div className="panel-heading">
                       <h2>Vehicles</h2>
                     </div>
-                    <FleetList data={shown} selected={activeTrip?.id} onSelect={setSelected} />
+                    <FleetList data={shown} selected={fleetTrip?.id} onSelect={selectTrip} />
                   </section>
                 </div>
                 <TripDetails
-                  trip={activeTrip}
+                  trip={fleetTrip}
+                  picker={busPicker}
+                  emptyText={watched ? `${watched.label} has no trips yet.` : undefined}
                   data={shown}
                   now={now}
                   onRider={canRoster ? updateRider : undefined}
@@ -843,13 +935,13 @@ export default function Dashboard() {
                   onStop={canStart ? recordStop : undefined}
                   onHome={parent ? confirmHome : undefined}
                   gpsControl={
-                    activeTrip?.status === 'running' &&
-                    ((profile.role === 'driver' && activeTrip.driver_id === profile.id) ||
-                      (profile.role === 'attendant' && activeTrip.attendant_id === profile.id)) ? (
+                    fleetTrip?.status === 'running' &&
+                    ((profile.role === 'driver' && fleetTrip.driver_id === profile.id) ||
+                      (profile.role === 'attendant' && fleetTrip.attendant_id === profile.id)) ? (
                       <PhoneGps
-                        key={activeTrip.id + activeTrip.vehicle_id}
-                        tripId={activeTrip.id}
-                        vehicleId={activeTrip.vehicle_id}
+                        key={fleetTrip.id + fleetTrip.vehicle_id}
+                        tripId={fleetTrip.id}
+                        vehicleId={fleetTrip.vehicle_id}
                         autoStart={!isDemoEmail(signInEmail)}
                       />
                     ) : undefined

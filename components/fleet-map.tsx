@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { BusFront, LocateFixed, Minus, Plus } from 'lucide-react';
 import type { Point, Position, Route, Trip, Vehicle } from '../lib/model';
 
@@ -23,6 +23,9 @@ export default function FleetMap({
   positions,
   selected,
   onSelect,
+  follow = false,
+  focusLabel,
+  onShowAll,
 }: {
   routes: Route[];
   trips: Trip[];
@@ -30,6 +33,11 @@ export default function FleetMap({
   positions: Position[];
   selected?: string;
   onSelect: (id: string) => void;
+  // Keep the map centred on the selected bus as it moves (monitoring one bus).
+  follow?: boolean;
+  // When one bus is being monitored: its name and a way back to all buses.
+  focusLabel?: string;
+  onShowAll?: () => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -44,9 +52,10 @@ export default function FleetMap({
     lat: (Math.min(...mapPoints.map((p) => p.lat)) + Math.max(...mapPoints.map((p) => p.lat))) / 2,
     lng: (Math.min(...mapPoints.map((p) => p.lng)) + Math.max(...mapPoints.map((p) => p.lng))) / 2,
   };
-  const position = positions.find((item) => item.trip_id === selected) ?? positions[0];
-  const mapZoom = zoom ?? (bounds || position ? 13 : 2);
-  const center = project(bounds || position || worldCenter, mapZoom);
+  const followed = follow ? positions.find((item) => item.trip_id === selected) : undefined;
+  const position = followed ?? positions.find((item) => item.trip_id === selected) ?? positions[0];
+  const mapZoom = zoom ?? (followed ? 15 : bounds || position ? 13 : 2);
+  const center = project(followed || bounds || position || worldCenter, mapZoom);
   const origin = { x: center.x - size.width / 2 - offset.x, y: center.y - size.height / 2 - offset.y };
   const tileSource = process.env.NEXT_PUBLIC_MAP_TILE_URL?.trim() || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   const tiles = [];
@@ -177,22 +186,34 @@ export default function FleetMap({
         const vehicle = vehicles.find((item) => item.id === trip?.vehicle_id);
         if (!trip || !vehicle) return null;
         const point = project(position, mapZoom);
+        const color = routes.find((route) => route.id === trip.route_id)?.color ?? '#345d43';
+        // Short tag on the marker: "Bus A" -> "A", "Bus 7" -> "7"; long names keep 3 letters.
+        const tag = vehicle.label.replace(/^bus\s*/i, '').trim().slice(0, 3) || vehicle.label.slice(0, 3);
         return (
           <button
             className={`map-pin ${selected === trip.id ? 'selected' : ''}`}
             key={trip.id}
-            title={`View ${vehicle.label}`}
-            style={{ left: point.x - origin.x, top: point.y - origin.y }}
+            title={focusLabel ? vehicle.label : `Monitor ${vehicle.label} only`}
+            aria-label={focusLabel ? vehicle.label : `Monitor ${vehicle.label} only`}
+            style={{ left: point.x - origin.x, top: point.y - origin.y, '--pin': color } as CSSProperties}
             onClick={() => onSelect(trip.id)}
           >
-            <BusFront size={15} /> <span>{vehicle.label}</span>
+            <BusFront size={17} aria-hidden="true" />
+            <span className="map-pin-tag" aria-hidden="true">
+              {tag}
+            </span>
           </button>
         );
       })}
       <div className="map-mode">
         <i />
-        Fleet GPS
+        {focusLabel ? `Monitoring ${focusLabel}` : 'Fleet GPS'}
       </div>
+      {focusLabel && onShowAll && (
+        <button type="button" className="map-show-all" onClick={onShowAll}>
+          Show all buses
+        </button>
+      )}
       {(tilesUnavailable || (!bounds && !position)) && <p className="map-empty-state" role="status">
         {tilesUnavailable ? 'Map background could not load. Check your connection or map provider.' : 'Add route stops or start sharing a bus location to focus the map.'}
       </p>}

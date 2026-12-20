@@ -606,29 +606,46 @@ a:focus-visible {
   pointer-events: none;
 }
 .map-pin {
+  --pin: #345d43;
   position: absolute;
   z-index: 2;
   transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--pin);
+  color: #fff;
+  box-shadow: 0 2px 8px #1d2b2155;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.map-pin-tag {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--pin);
+  border-radius: 9px;
   background: #fff;
-  border: 1px solid #b7c1ae;
-  border-radius: 7px;
-  box-shadow: 0 2px 6px #24372a28;
-  font-size: 11px;
-  font-weight: 850;
-  color: #384d3d;
-  white-space: nowrap;
+  color: #24372a;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
 }
 .map-pin.selected {
-  background: #345d43;
-  color: #fff;
-  border-color: #fff;
+  z-index: 3;
+  transform: translate(-50%, -50%) scale(1.2);
+  box-shadow: 0 0 0 4px #ffffffcc, 0 3px 12px #1d2b2177;
 }
 .map-pin:hover {
-  box-shadow: 0 2px 9px #24372a66;
+  box-shadow: 0 2px 12px #1d2b2188;
 }
 .map-mode,
 .map-attribution {
@@ -2391,4 +2408,114 @@ a:focus-visible {
 .simulator-toggle.running {
   border-color: #9fc29a;
   background: #eef5ea;
+}
+
+/* Students grouped by class (People & vehicles) */
+.class-group {
+  border-top: 1px solid var(--line);
+}
+.class-group summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+.class-group summary::-webkit-details-marker {
+  display: none;
+}
+.class-group summary:hover {
+  background: #f6f7f1;
+}
+.class-group-name {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.class-group-name small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.class-group-arrow {
+  color: #6b7264;
+  transition: transform 0.15s ease;
+}
+.class-group[open] .class-group-arrow {
+  transform: rotate(180deg);
+}
+.class-group .directory-row {
+  padding-left: 30px;
+}
+
+/* Live fleet: monitor one bus */
+.map-show-all {
+  position: absolute;
+  z-index: 3;
+  top: 44px;
+  left: 12px;
+  padding: 6px 10px;
+  border: 1px solid #b7c1ae;
+  border-radius: 8px;
+  background: #fff;
+  color: #345d43;
+  font-size: 11px;
+  font-weight: 850;
+  box-shadow: 0 2px 6px #24372a28;
+}
+.map-show-all:hover {
+  background: #eef5ea;
+}
+.bus-picker {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.bus-picker-label {
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.bus-picker-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 11px;
+  border: 1px solid #d8d6ca;
+  border-radius: 16px;
+  background: #fff;
+  color: #3d4538;
+  font-size: 12px;
+  font-weight: 800;
+}
+.bus-chip:hover {
+  background: #eeefe6;
+}
+.bus-chip.active {
+  background: #345d43;
+  border-color: #345d43;
+  color: #fff;
+}
+.bus-chip i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+.bus-chip i.live {
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 4px currentColor;
+}
+.bus-picker small {
+  color: var(--muted);
+  font-size: 12px;
 }
