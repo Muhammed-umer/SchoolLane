@@ -45,6 +45,8 @@ function heading(route: Route | undefined, at: Point, zoom: number) {
   return best < 0 ? 0 : Math.round(angle);
 }
 
+const fullScreenKey = 'schoollaneMapFullScreen';
+
 export default function FleetMap({
   routes,
   trips,
@@ -79,12 +81,36 @@ export default function FleetMap({
   const [failedTiles, setFailedTiles] = useState<string[]>([]);
   const [loadedTiles, setLoadedTiles] = useState<string[]>([]);
   // Full screen: the map covers the whole window (works on phones too, unlike the browser API).
+  // Opening it adds a history entry, so the phone's or browser's Back button closes the map
+  // instead of leaving the site. The entry also keeps full screen on when the map re-mounts
+  // (for example after tapping a bus to monitor it).
   const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (window.history.state?.[fullScreenKey]) setExpanded(true);
+  }, []);
+  const openFullScreen = () => {
+    if (!window.history.state?.[fullScreenKey]) window.history.pushState({ [fullScreenKey]: true }, '');
+    setExpanded(true);
+  };
+  const closeFullScreen = () => {
+    // Going back removes the entry; the popstate listener below then closes the map.
+    if (window.history.state?.[fullScreenKey]) window.history.back();
+    else setExpanded(false);
+  };
+
+  useEffect(() => {
+    if (!expanded) return;
+    const back = () => {
+      if (!window.history.state?.[fullScreenKey]) setExpanded(false);
+    };
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, [expanded]);
 
   useEffect(() => {
     if (!expanded) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setExpanded(false);
+      if (event.key === 'Escape') closeFullScreen();
     };
     const scroll = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -355,7 +381,7 @@ export default function FleetMap({
           title={expanded ? 'Exit full screen' : 'Full screen'}
           aria-label={expanded ? 'Exit full screen' : 'Full screen'}
           aria-pressed={expanded}
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => (expanded ? closeFullScreen() : openFullScreen())}
         >
           {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
         </button>
