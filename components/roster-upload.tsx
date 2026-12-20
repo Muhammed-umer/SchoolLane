@@ -123,22 +123,22 @@ export default function RosterUpload({
       aria-labelledby="roster-title"
     >
       <div className="dialog-heading">
-        <h2 id="roster-title">Upload parents</h2>
+        <h2 id="roster-title">Upload students & parents</h2>
         <button className="icon-button" disabled={busy} aria-label="Close" onClick={onClose}>
           <X size={21} />
         </button>
       </div>
       <div className="form-stack">
         <p className="form-hint">
-          Upload an Excel or CSV file with columns <strong>Student name</strong>, <strong>Parent email</strong>, and
-          optionally <strong>Roll number</strong>, <strong>Parent name</strong>, and a second parent email. Students
-          are matched by roll number or name, and missing students are added to the class. Each new parent gets an
-          email with a one-time code.
+          Upload an Excel or CSV file with a <strong>Student name</strong> column and optionally{' '}
+          <strong>Roll number</strong>, <strong>Parent name</strong>, <strong>Parent email</strong> and a second
+          parent email. Students are matched by roll number or name, and new students are added to the class. Leave
+          the parent email empty to add only the student. Each new parent gets an email with a one-time code.
         </p>
         <a
           className="secondary-button template-link"
           href={`data:text/csv;charset=utf-8,${encodeURIComponent(template)}`}
-          download="schoollane-parents-template.csv"
+          download="clickfieldai-students-parents-template.csv"
         >
           <Download size={15} /> Download template
         </a>
@@ -244,7 +244,7 @@ export default function RosterUpload({
           </button>
           {!results && (
             <button className="primary-button" onClick={() => void submit()} disabled={busy || !valid.length}>
-              {busy ? 'Uploading…' : `Invite ${valid.length || ''} parents`.replace('  ', ' ')}
+              {busy ? 'Uploading…' : `Save ${valid.length} row${valid.length === 1 ? '' : 's'}`}
             </button>
           )}
         </div>

@@ -1,6 +1,6 @@
 # Staff invitations through Google Apps Script
 
-Management selects People & vehicles > Invite staff. SchoolLane queues the request. A school-owned Apps Script run retrieves a pending invitation, requests a one-time code from Supabase Auth, sends it with MailApp, and acknowledges delivery. Supabase Auth verifies the code and stores the new password.
+Management selects People & vehicles > Invite staff. ClickfieldAI queues the request. A school-owned Apps Script run retrieves a pending invitation, requests a one-time code from Supabase Auth, sends it with MailApp, and acknowledges delivery. Supabase Auth verifies the code and stores the new password.
 
 ## Apply the database migration
 
@@ -14,7 +14,7 @@ npx supabase db push --remote
 
 The new migration is 202612190007_staff_invitations.sql. Earlier migrations run first if still pending. In Table Editor, confirm staff_invitations exists.
 
-## Configure SchoolLane
+## Configure ClickfieldAI
 
 Set APP_ORIGIN to the HTTPS URL where the app is deployed. Generate a shared secret locally with the following command and copy the output privately.
 
@@ -39,13 +39,13 @@ Open integrations/apps-script/Code.gs and copy the whole file into Code.gs in a 
 | Property              | Value                                                    |
 | --------------------- | -------------------------------------------------------- |
 | STAFF_INVITE_ENDPOINT | https://YOUR-HOSTED-APP/api/invitations/staff-delivery   |
-| IMPORT_SECRET         | The same value as INVITATION_IMPORT_SECRET in SchoolLane |
+| IMPORT_SECRET         | The same value as INVITATION_IMPORT_SECRET in ClickfieldAI |
 
 If APP_URL is set (see Background jobs below), STAFF_INVITE_ENDPOINT is optional. Parent invitations use APP_URL and IMPORT_SECRET.
 
 ## Send one test invitation
 
-1. In SchoolLane, sign in as Management, open People & vehicles, and select Invite staff. Use another email you control and select Class teacher, Driver, or Bus attendant. Save.
+1. In ClickfieldAI, sign in as Management, open People & vehicles, and select Invite staff. Use another email you control and select Class teacher, Driver, or Bus attendant. Save.
 2. In Supabase Table Editor, open staff_invitations. The row should show pending.
 3. In Apps Script, select processStaffInvites and click Run. Review and grant permission to send mail and access the app. Use the Google account the school wants as the sender.
 4. Check the receiving inbox and spam folder. The queue should now show sent. The email includes the portal URL, username, and one-time code.
@@ -68,7 +68,7 @@ The database regression test covers management-only queue insertion, duplicate q
 
 ## Background jobs: push delivery and weekly schedules
 
-The same script runs SchoolLane's background jobs. Add these script properties.
+The same script runs ClickfieldAI's background jobs. Add these script properties.
 
 | Property      | Value                                                          |
 | ------------- | -------------------------------------------------------------- |

@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CalendarOff,
   ChevronDown,
+  Eye,
   GraduationCap,
   Mail,
   Plus,
@@ -31,6 +32,8 @@ import { supabase } from '../lib/supabase';
 import { Status, TripTable } from './trips';
 import StaffDialog, { type StaffSelection } from './staff-dialog';
 import RosterUpload from './roster-upload';
+import ClassView from './class-view';
+import StaffUpload from './staff-upload';
 import StopPicker from './stop-picker';
 import RouteManager from './route-manager';
 import { authorizedPost, failureText } from '../lib/api';
@@ -86,6 +89,8 @@ export default function Operations({
   const [staffSelection, setStaffSelection] = useState<StaffSelection | null>(null);
   const [trackerVehicle, setTrackerVehicle] = useState<Vehicle | null>(null);
   const [rosterClass, setRosterClass] = useState<string | null>(null);
+  const [openClass, setOpenClass] = useState('');
+  const [staffUpload, setStaffUpload] = useState(false);
   const [resending, setResending] = useState('');
   const [cancelling, setCancelling] = useState('');
   const invitations = data.staff_invitations ?? [];
@@ -306,7 +311,13 @@ export default function Operations({
             {!!uploadClasses.length && (
               <button className="secondary-button" onClick={() => setRosterClass('')}>
                 <Upload size={16} />
-                Upload parents
+                Upload students & parents
+              </button>
+            )}
+            {manager && (
+              <button className="secondary-button" onClick={() => setStaffUpload(true)}>
+                <Upload size={16} />
+                Upload staff
               </button>
             )}
           </div>
@@ -367,7 +378,16 @@ export default function Operations({
                   {uploadClasses.some((allowed) => allowed.id === item.id) && (
                     <button
                       className="secondary-button"
-                      aria-label={`Upload parents for ${item.name}`}
+                      aria-label={`Open ${item.name}: students, buses and parents`}
+                      onClick={() => setOpenClass(item.id)}
+                    >
+                      <Eye size={15} /> Open
+                    </button>
+                  )}
+                  {uploadClasses.some((allowed) => allowed.id === item.id) && (
+                    <button
+                      className="secondary-button"
+                      aria-label={`Upload students and parents for ${item.name}`}
                       onClick={() => setRosterClass(item.id)}
                     >
                       <Upload size={15} />
@@ -526,6 +546,20 @@ export default function Operations({
           onClose={() => setStaffSelection(null)}
           onSaved={onSaved}
         />
+      )}
+      {openClass && (
+        <ClassView
+          key={openClass}
+          classId={openClass}
+          data={data}
+          manager={manager}
+          canEdit={uploadClasses.some((item) => item.id === openClass)}
+          onClose={() => setOpenClass('')}
+          onSaved={onSaved}
+        />
+      )}
+      {manager && staffUpload && (
+        <StaffUpload data={data} onClose={() => setStaffUpload(false)} onSaved={onSaved} />
       )}
       {rosterClass !== null && (
         <RosterUpload

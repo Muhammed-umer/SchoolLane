@@ -10,7 +10,8 @@ export type ParsedRow = {
 };
 export const template =
   'Student name,Roll number,Parent name,Parent email,Second parent email\n' +
-  'Aisha Khan,12,Farah Khan,farah.khan@example.com,\n';
+  'Aisha Khan,12,Farah Khan,farah.khan@example.com,\n' +
+  'Rahul Menon,13,,,\n';
 
 const key = (value: unknown) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -48,8 +49,14 @@ export function parseCsv(text: string): string[][] {
 
 /** Finds the columns by header name so schools can use their own layout and column order. */
 export function toRows(table: unknown[][]): { rows: ParsedRow[]; missing?: string } {
-  const headerIndex = table.findIndex((row) => row.some((cell) => key(cell).includes('email')));
-  if (headerIndex < 0) return { rows: [], missing: 'Add a header row with a “Parent email” column.' };
+  // The header row is the first one naming a student column or an email column.
+  const headerIndex = table.findIndex((row) =>
+    row.some((cell) => {
+      const name = key(cell);
+      return name.includes('email') || name.includes('student') || name === 'name' || name === 'fullname';
+    }),
+  );
+  if (headerIndex < 0) return { rows: [], missing: 'Add a header row with a “Student name” column.' };
   const header = table[headerIndex].map(key);
   const find = (test: (name: string) => boolean) => header.findIndex(test);
   const nameColumn = (() => {
@@ -82,7 +89,6 @@ export function toRows(table: unknown[][]): { rows: ParsedRow[]; missing?: strin
       if (!parsed.studentName && !parsed.emails.length) return null;
       if (!parsed.studentName) parsed.problem = 'Student name is missing';
       else if (parsed.studentName.length > 100) parsed.problem = 'Student name is too long';
-      else if (!parsed.emails.length) parsed.problem = 'Parent email is missing';
       else if (parsed.emails.some((email) => !emailPattern.test(email))) parsed.problem = 'Email is not valid';
       else if (parsed.rollNumber.length > 20) parsed.problem = 'Roll number is too long';
       return parsed;

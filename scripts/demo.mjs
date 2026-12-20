@@ -1,4 +1,4 @@
-// Demo data for SchoolLane: 4 buses, 4 Erode routes, 2 classes of 40 students, a parent per
+// Demo data for ClickfieldAI: 4 buses, 4 Erode routes, 2 classes of 40 students, a parent per
 // student, and a driver and attender per bus. Every demo account signs in with DEMO_PASSWORD.
 //
 //   node scripts/demo.mjs seed                     create or refresh the demo data
@@ -13,12 +13,15 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 
 const env = { ...readEnv('.env.local'), ...process.env };
-const domain = 'schoollane.test';
+const domain = 'demo.clickfieldai.com';
+// Demo accounts from before the rename; removed by clear and never treated as real crew.
+const oldDomains = ['schoollane.test', 'clickfieldai.test'];
+const demoFilter = [domain, ...oldDomains].map((d) => `email.like.*@${d}`).join(',');
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL ?? '', env.SUPABASE_SERVICE_ROLE_KEY ?? '', {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const school = { name: 'SchoolLane Campus, Teachers Colony', lat: 11.33221, lng: 77.70634 };
+const school = { name: 'ClickfieldAI Campus, Teachers Colony', lat: 11.33221, lng: 77.70634 };
 const buses = [
   {
     key: 'A', plate: 'TN 33 SL 1001', color: '#2563eb', route: 'Route A · Chithode',
@@ -101,7 +104,7 @@ try {
 
 async function seed(schoolRow, removeOldCrew) {
   const password = env.DEMO_PASSWORD ?? '';
-  if (password.length < 8) throw new Error('Set DEMO_PASSWORD (at least 8 characters) in .env.local.');
+  if (password.length < 6) throw new Error('Set DEMO_PASSWORD (at least 6 characters) in .env.local.');
   const schoolId = schoolRow.id;
   console.log(`School: ${schoolRow.name.trim()} (${schoolRow.time_zone})`);
 
@@ -242,7 +245,7 @@ async function clear(schoolRow) {
   console.log(`  ${vehicleIds.length} buses and ${routeIds.length} routes removed`);
 
   step('Demo accounts');
-  const accounts = await rows(db.from('profiles').select('id').eq('school_id', schoolId).like('email', `%@${domain}`));
+  const accounts = await rows(db.from('profiles').select('id').eq('school_id', schoolId).or(demoFilter));
   for (const { id } of accounts) await deleteAccount(id);
   console.log(`  ${accounts.length} accounts removed`);
   console.log('\n✔ Demo data cleared.');
@@ -252,7 +255,7 @@ async function clear(schoolRow) {
 async function removeCrew(schoolId) {
   step('Removing previous drivers and attendants');
   const old = await rows(
-    db.from('profiles').select('id,name,email').eq('school_id', schoolId).in('role', ['driver', 'attendant']).not('email', 'like', `%@${domain}`),
+    db.from('profiles').select('id,name,email').eq('school_id', schoolId).in('role', ['driver', 'attendant']).not('email', 'like', `%@${domain}`).not('email', 'like', `%@${oldDomains[0]}`).not('email', 'like', `%@${oldDomains[1]}`),
   );
   for (const person of old) {
     const busy = await rows(db.from('trips').select('id').eq('status', 'running').or(`driver_id.eq.${person.id},attendant_id.eq.${person.id}`));
@@ -382,6 +385,8 @@ async function schoolClass(schoolId, group, teacherId) {
 }
 
 async function schedule(schoolId, bus, vehicleId, routeRow, driverId, attenderId, today) {
+  // Each demo route is driven by its own bus every day.
+  await must(db.from("routes").update({ vehicle_id: vehicleId }).eq("id", routeRow.id));
   const label = `Bus ${bus.key} morning run`;
   const found = await one(db.from('trip_schedules').select('id').eq('school_id', schoolId).eq('vehicle_id', vehicleId).eq('label', label));
   const values = {
@@ -397,11 +402,11 @@ async function schedule(schoolId, bus, vehicleId, routeRow, driverId, attenderId
 
 function writeLogins(schoolRow) {
   const lines = [
-    '# SchoolLane demo accounts',
+    '# ClickfieldAI demo accounts',
     '',
     `School: **${schoolRow.name.trim()}**. Every account below signs in with the demo password`,
     '(`DEMO_PASSWORD` in `.env.local`) using **Sign in with password**. No emails are sent to these',
-    `addresses: the \`@${domain}\` domain cannot receive mail.`,
+    `addresses: the accounts were created already confirmed.`,
     '',
     'Created by `node scripts/demo.mjs seed`. Remove everything with `node scripts/demo.mjs clear`.',
     '',

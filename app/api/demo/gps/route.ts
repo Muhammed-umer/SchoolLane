@@ -1,5 +1,5 @@
 import { after } from 'next/server';
-import { demoDomain } from '../../../../lib/demo';
+import { demoDomains } from '../../../../lib/demo';
 import { refreshTripEta } from '../../../../lib/routing';
 import { explainProfile, serviceClient, uuidPattern } from '../../../../lib/server';
 
@@ -24,7 +24,7 @@ async function demoCrew(admin: Admin, schoolId: string) {
     .select('id')
     .eq('school_id', schoolId)
     .in('role', ['driver', 'attendant'])
-    .like('email', `%@${demoDomain}`);
+    .or(demoDomains.map((domain) => `email.like.*@${domain}`).join(','));
   return new Set((crew.data ?? []).map((row) => row.id as string));
 }
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Bell, MapPin, ShieldCheck } from 'lucide-react';
 
 type State = 'granted' | 'prompt' | 'denied' | 'unsupported';
-const laterKey = 'schoollane-permissions-later';
+const laterKey = 'clickfieldai-permissions-later';
 
 function pushSupported() {
   return (
@@ -110,7 +110,7 @@ export default function PermissionPrompt({
           <ShieldCheck size={20} />
         </span>
         <h2 id="permission-title">
-          {askPush || askLocation ? 'Allow SchoolLane to keep you updated' : 'Some permissions are blocked'}
+          {askPush || askLocation ? 'Allow ClickfieldAI to keep you updated' : 'Some permissions are blocked'}
         </h2>
       </div>
       <ul>
@@ -139,7 +139,7 @@ export default function PermissionPrompt({
       {!!blocked.length && (
         <p className="permission-blocked">
           {blocked.join(' and ')} {blocked.length > 1 ? 'are' : 'is'} blocked. Open your browser’s site
-          settings for SchoolLane (the icon left of the address) and allow {blocked.length > 1 ? 'them' : 'it'}.
+          settings for ClickfieldAI (the icon left of the address) and allow {blocked.length > 1 ? 'them' : 'it'}.
         </p>
       )}
       <div className="permission-actions">

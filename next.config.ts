@@ -3,7 +3,7 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
-  distDir: process.env.SCHOOLLANE_BROWSER_TEST === '1' ? '.next-assessment' : '.next',
+  distDir: process.env.CLICKFIELD_BROWSER_TEST === '1' ? '.next-assessment' : '.next',
   async headers() {
     return [
       {

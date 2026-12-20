@@ -37,7 +37,7 @@ export async function POST(request: Request) {
           delivery.subscription,
           JSON.stringify({
             id: delivery.notification_id,
-            title: 'SchoolLane',
+            title: 'ClickfieldAI',
             body:
               delivery.kind === 'chat'
                 ? 'You have a new group message.'

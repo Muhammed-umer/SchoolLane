@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'SchoolLane Transport',
-    short_name: 'SchoolLane',
+    name: 'ClickfieldAI Transport',
+    short_name: 'ClickfieldAI',
     description: 'School transport, live bus tracking, and family updates.',
     lang: 'en',
     dir: 'ltr',

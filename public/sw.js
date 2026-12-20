@@ -1,6 +1,6 @@
-// SchoolLane service worker: installable app shell, offline fallback, and Web Push.
+// ClickfieldAI service worker: installable app shell, offline fallback, and Web Push.
 // Live data (Supabase, /api) is never cached so families and staff always see current state.
-const VERSION = 'schoollane-v2';
+const VERSION = 'clickfieldai-v3';
 const SHELL = `${VERSION}-shell`;
 const STATIC = `${VERSION}-static`;
 const PRECACHE = [
@@ -27,7 +27,7 @@ self.addEventListener('activate', (event) => {
     (async () => {
       const names = await caches.keys();
       await Promise.all(
-        names.filter((name) => name.startsWith('schoollane-') && !name.startsWith(VERSION)).map((name) => caches.delete(name)),
+        names.filter((name) => !name.startsWith(VERSION)).map((name) => caches.delete(name)),
       );
       if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
       await self.clients.claim();
@@ -89,7 +89,7 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('push', (event) => {
   const message = {
-    title: 'SchoolLane',
+    title: 'ClickfieldAI',
     body: 'You have a transport update.',
     path: '/?view=notifications',
   };

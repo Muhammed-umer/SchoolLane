@@ -48,7 +48,7 @@ import {
   type View,
 } from '../lib/model';
 import { isAuthSessionMissingError } from '@supabase/supabase-js';
-import { isDemoEmail } from '../lib/demo';
+import { demoLogins, demoPassword, isDemoEmail } from '../lib/demo';
 import { configurationError, getSnapshot, supabase } from '../lib/supabase';
 
 // On phones these open from the top-bar bell and the round Messages button instead of the bottom bar.
@@ -381,7 +381,7 @@ export default function Dashboard() {
     const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
     if (!publicKey || !('serviceWorker' in navigator) || !('PushManager' in window)) {
       setError(
-        'Web Push is unavailable on this device or server. On iPhone, add SchoolLane to your Home Screen first.',
+        'Web Push is unavailable on this device or server. On iPhone, add ClickfieldAI to your Home Screen first.',
       );
       return;
     }
@@ -452,7 +452,7 @@ export default function Dashboard() {
       <main className="auth-page">
         <div className="auth-panel">
           <Brand />
-          <h1>{configurationError ? 'SchoolLane setup required' : 'Access suspended'}</h1>
+          <h1>{configurationError ? 'ClickfieldAI setup required' : 'Access suspended'}</h1>
           <p>{configurationError || 'Contact school management to restore your access.'}</p>
           {!configurationError && (
             <button className="secondary-button" onClick={() => void signOut()}>
@@ -642,7 +642,7 @@ export default function Dashboard() {
           <button
             type="button"
             className="brand-button topbar-brand"
-            aria-label="SchoolLane overview"
+            aria-label="ClickfieldAI overview"
             onClick={() => navigate('overview')}
           >
             <Brand />
@@ -1098,15 +1098,16 @@ function Stat({
 function Brand() {
   return (
     <span className="brand">
-      <span className="brand-icon">
-        <BusFront size={23} strokeWidth={2.3} />
-      </span>
-      <span>
-        School<span>Lane</span>
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the logo file is used exactly as supplied */}
+      <img className="brand-logo" src="/logo.jpeg" alt="ClickfieldAI" width={868} height={194} />
     </span>
   );
 }
+
+const signInFailure = (failure: unknown) =>
+  typeof failure === 'object' && failure && 'message' in failure
+    ? String(failure.message)
+    : 'Sign-in failed.';
 
 function AuthScreen({
   profile,
@@ -1157,11 +1158,25 @@ function AuthScreen({
         if (result.error) throw result.error;
       }
     } catch (failure) {
-      setError(
-        typeof failure === 'object' && failure && 'message' in failure
-          ? String(failure.message)
-          : 'Sign-in failed.',
-      );
+      setError(signInFailure(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Test logins: fill both fields so the tester sees which account is used, then sign in.
+  async function demoSignIn(demoEmail: string) {
+    if (!supabase || busy) return;
+    setActivation(false);
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setBusy(true);
+    setError('');
+    try {
+      const result = await supabase.auth.signInWithPassword({ email: demoEmail, password: demoPassword });
+      if (result.error) throw result.error;
+    } catch (failure) {
+      setError(signInFailure(failure));
     } finally {
       setBusy(false);
     }
@@ -1170,13 +1185,12 @@ function AuthScreen({
   return (
     <main className="auth-page">
       <section className="auth-panel">
-        <Brand />
         <h1>
           {profile
             ? 'Set your password'
             : activation
               ? 'Activate your account'
-              : 'Sign in to SchoolLane'}
+              : 'Sign in to ClickfieldAI'}
         </h1>
         <form onSubmit={submit} className="form-stack">
           {!profile && (
@@ -1239,6 +1253,26 @@ function AuthScreen({
           >
             {activation ? 'Use a password instead' : 'I have an invitation code'}
           </button>
+        )}
+        {!profile && (
+          <div className="test-logins">
+            <p>Test logins · tap one to sign in</p>
+            <div>
+              {demoLogins.map((login) => (
+                <button
+                  key={login.email}
+                  type="button"
+                  className="secondary-button"
+                  disabled={busy}
+                  title={login.email}
+                  onClick={() => demoSignIn(login.email)}
+                >
+                  <strong>{login.label}</strong>
+                  <small>{login.detail}</small>
+                </button>
+              ))}
+            </div>
+          </div>
         )}
       </section>
     </main>

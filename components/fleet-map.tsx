@@ -45,7 +45,7 @@ function heading(route: Route | undefined, at: Point, zoom: number) {
   return best < 0 ? 0 : Math.round(angle);
 }
 
-const fullScreenKey = 'schoollaneMapFullScreen';
+const fullScreenKey = 'clickfieldaiMapFullScreen';
 
 export default function FleetMap({
   routes,

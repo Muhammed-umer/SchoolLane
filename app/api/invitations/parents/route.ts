@@ -73,9 +73,10 @@ export async function POST(request: Request) {
       entry.error = 'Student name is missing.';
       continue;
     }
+    // A row without a parent email only adds (or updates) the student.
     const invalid = emails.find((email) => !emailPattern.test(email));
-    if (!emails.length || invalid) {
-      entry.error = invalid ? `“${invalid}” is not a valid email.` : 'Parent email is missing.';
+    if (invalid) {
+      entry.error = `“${invalid}” is not a valid email.`;
       continue;
     }
 

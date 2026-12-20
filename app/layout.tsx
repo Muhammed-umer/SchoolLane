@@ -4,8 +4,8 @@ import './globals.css';
 import PwaRegister from '../components/pwa';
 
 export const metadata: Metadata = {
-  applicationName: 'SchoolLane',
-  title: 'SchoolLane | School Transport',
+  applicationName: 'ClickfieldAI',
+  title: 'ClickfieldAI | School Transport',
   description: 'School transport, live routes, and family communication.',
   icons: {
     icon: [
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
   },
-  appleWebApp: { capable: true, title: 'SchoolLane', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'ClickfieldAI', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
 };
 

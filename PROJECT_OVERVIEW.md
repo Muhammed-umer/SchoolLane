@@ -1,6 +1,6 @@
-# SchoolLane project overview
+# ClickfieldAI project overview
 
-SchoolLane is a school transport management application for one school. It brings together vehicle and route assignments, student boarding and drop-off records, family communication, and live vehicle positions.
+ClickfieldAI is a school transport management application for one school. It brings together vehicle and route assignments, student boarding and drop-off records, family communication, and live vehicle positions.
 
 The project was created for a company assessment. It now requires real Supabase configuration and school-managed accounts. The application starts with empty school data. Management and teachers enter the school's actual records.
 
@@ -118,7 +118,7 @@ The queue tracks pending, processing, sent, and needs_review. Retry handling avo
 
 Re-uploading the same file is safe. Parents sent a code in the last 24 hours, or with a delivery in progress, are not emailed again. After 24 hours, an unactivated parent receives a new code.
 
-Emails are sent from the Google account that authorizes the script or creates the time-driven trigger. The sender display name is SchoolLane Transport.
+Emails are sent from the Google account that authorizes the script or creates the time-driven trigger. The sender display name is ClickfieldAI Transport.
 
 The supplied script is in [Code.gs](integrations/apps-script/Code.gs). Follow [the email setup guide](integrations/apps-script/SETUP.md). Password-recovery email needs its own delivery integration if added to the application.
 
@@ -193,7 +193,7 @@ Keep real credentials in local or hosted environment settings. This overview con
 
 - `npm run demo:seed` fills the school with 4 buses (Bus A–D) on 4 Erode routes with road-following
   paths, 2 classes (5th A, 6th A) of 40 students, one parent per student, a driver and attender per
-  bus and a teacher per class. Every bus carries 20 students. All demo accounts use `@schoollane.test`
+  bus and a teacher per class. Every bus carries 20 students. All demo accounts use `@demo.clickfieldai.com`
   addresses (no email is sent) and sign in with `DEMO_PASSWORD`. The sign-in list is written to
   `docs/demo-accounts.md`. `npm run demo:clear` removes all of it.
 - Management sees a **Demo simulator** button on Live fleet (only when demo buses exist). It opens a
@@ -202,5 +202,5 @@ Keep real credentials in local or hosted environment settings. This overview con
   checks every stop (pickups board, school drop-off), and completes the trip. Parents, crew and
   teachers watch it live and get the normal alerts. It runs in the management browser tab.
 - Positions go through `/api/demo/gps` (management only). It only accepts demo buses, meaning buses
-  whose driver or attender is a `@schoollane.test` account, so real buses never get simulated positions. Demo crew
+  whose driver or attender is a `@demo.clickfieldai.com` account, so real buses never get simulated positions. Demo crew
   phones do not start phone GPS on their own, so a real location never fights the simulator.

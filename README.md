@@ -1,4 +1,4 @@
-# SchoolLane
+# ClickfieldAI
 
 School transport app built with Next.js and Supabase. Sign in with a school-managed account.
 

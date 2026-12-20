@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     const response = await fetch(url, {
       redirect: 'manual',
       signal: AbortSignal.timeout(6000),
-      headers: { 'User-Agent': 'SchoolLane/1.0' },
+      headers: { 'User-Agent': 'ClickfieldAI/1.0' },
     }).catch(() => null);
     const location = response?.headers.get('location');
     if (!location) {

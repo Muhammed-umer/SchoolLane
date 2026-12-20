@@ -1,4 +1,4 @@
-// Standalone Google Apps Script for SchoolLane email delivery and background jobs.
+// Standalone Google Apps Script for ClickfieldAI email delivery and background jobs.
 // Script properties: APP_URL, IMPORT_SECRET (invitations), WORKER_SECRET (jobs), STAFF_INVITE_ENDPOINT (optional).
 
 /**
@@ -28,9 +28,9 @@ function processParentInvites() {
           : '';
         MailApp.sendEmail({
           to: job.email,
-          subject: 'Set up your SchoolLane parent account',
-          name: 'SchoolLane Transport',
-          body: 'Your child\'s school uses SchoolLane for school transport updates.' + children +
+          subject: 'Set up your ClickfieldAI parent account',
+          name: 'ClickfieldAI Transport',
+          body: 'Your child\'s school uses ClickfieldAI for school transport updates.' + children +
             '\n\nOpen ' + job.portal + ' and choose “I have an invitation code”.\n\nEmail: ' + job.email +
             '\nOne-time code: ' + job.activationCode +
             '\n\nAfter verification, create your own password. You can then follow the bus, get stop and drop-off alerts, and message the class teacher.' +
@@ -87,9 +87,9 @@ function processStaffInvites() {
       try {
         MailApp.sendEmail({
           to: job.email,
-          subject: 'Set up your SchoolLane staff account',
-          name: 'SchoolLane Transport',
-          body: 'Your school invited you to SchoolLane.\n\nOpen ' + job.portal +
+          subject: 'Set up your ClickfieldAI staff account',
+          name: 'ClickfieldAI Transport',
+          body: 'Your school invited you to ClickfieldAI.\n\nOpen ' + job.portal +
             ' and choose “I have an invitation code”.\n\nEmail: ' + job.email +
             '\nOne-time code: ' + job.activationCode +
             '\n\nAfter verification, create your own password. If the code expires, ask management to invite the same email again.'
@@ -119,7 +119,7 @@ function describeStatus_(status) {
 }
 
 /**
- * Background jobs for SchoolLane. Script properties:
+ * Background jobs for ClickfieldAI. Script properties:
  *   APP_URL        https://YOUR-HOSTED-APP   (no trailing slash)
  *   WORKER_SECRET  the same value as NOTIFICATION_WORKER_SECRET on the deployment
  * Triggers: dispatchPushNotifications every minute; generateScheduledTrips once a day (e.g. 1–2 am).
