@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { authorizedPost, failureText } from '../lib/api';
-import { addClock, journeyText, plannedMinutes } from '../lib/eta';
+import { addClock, defaultSpeedKmh, journeyText, plannedMinutes, routeKm } from '../lib/eta';
 import { dateInput, weekdayLabels, type Route, type Snapshot, type Stop, type Trip } from '../lib/model';
 import { supabase } from '../lib/supabase';
 import StopPicker from './stop-picker';
@@ -656,6 +656,7 @@ function RouteDialog({
 }) {
   const { busy, error, run } = useSubmit(onSaved, onClose);
   const [color, setColor] = useState(route.color);
+  const length = route.stops.length > 1 ? routeKm(route) : 0;
   const estimate = plannedMinutes({ ...route, journey_minutes: null }).get(route.stops[route.stops.length - 1]?.id ?? '');
   const choices = colours.some(([value]) => value.toLowerCase() === route.color.toLowerCase())
     ? colours
@@ -686,8 +687,11 @@ function RouteDialog({
           />
         </label>
         <p className="form-hint">
-          Parents see each stop’s expected time from this: stops are spaced by distance between departure and
-          the last stop. Set exact minutes for a single stop with its edit button.
+          {length
+            ? `This route is ${length.toFixed(1)} km${route.path?.length ? ' along the roads' : ' (estimated road distance)'}. `
+            : ''}
+          Average speed = route length ÷ this time, and every arrival time is kilometres ÷ that speed. Left
+          empty, {defaultSpeedKmh} km/h is used.
         </p>
         <fieldset className="colour-choices">
           <legend>Route colour (also the colour of its bus and stops on the map)</legend>

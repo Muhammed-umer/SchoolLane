@@ -132,6 +132,7 @@ export function TripDetails({
             {time!.minutes != null ? (
               <span>
                 Bus arrives in about <b>{time!.minutes < 1 ? 'under a minute' : `${time!.minutes} min`}</b> ·{' '}
+                {time!.km != null ? `${time!.km} km away · ` : ''}
                 {time!.at}
                 {lateText(time!.late) && <em className={(time!.late ?? 0) > 2 ? 'late' : ''}> · {lateText(time!.late)}</em>}
               </span>

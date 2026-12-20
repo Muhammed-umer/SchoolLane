@@ -798,8 +798,8 @@ function EditDialog({
               <input type="number" name="journey_minutes" min={1} max={240} placeholder="e.g. 35" />
             </label>
             <p className="form-hint">
-              Parents see each stop’s expected time from this. Leave it empty to estimate it from the distance
-              between stops; you can set exact minutes for single stops later.
+              Used as the reference: average speed = route length ÷ this time, and arrival times are kilometres
+              ÷ that speed. Leave it empty to use 20 km/h.
             </p>
           </>
         )}
