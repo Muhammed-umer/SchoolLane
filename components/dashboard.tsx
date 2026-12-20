@@ -24,6 +24,7 @@ import {
   UsersRound,
   X,
 } from 'lucide-react';
+import { SimulatorButton, SimulatorPanel, useSimulator } from './demo-simulator';
 import FleetMap from './fleet-map';
 import Messages from './messages';
 import ParentRides from './parent-rides';
@@ -47,6 +48,7 @@ import {
   type View,
 } from '../lib/model';
 import { isAuthSessionMissingError } from '@supabase/supabase-js';
+import { isDemoEmail } from '../lib/demo';
 import { configurationError, getSnapshot, supabase } from '../lib/supabase';
 
 // On phones these open from the top-bar bell and the round Messages button instead of the bottom bar.
@@ -222,6 +224,9 @@ export default function Dashboard() {
   }, [notice]);
 
   const shown = data;
+  // Demo simulator for management (demo buses only). Lives here so buses keep moving while
+  // management switches between pages.
+  const simulator = useSimulator(data, profile, today, load);
 
   const forChild = shown.riders.filter((rider) => rider.student_id === (child || shown.students[0]?.id));
   const parentTrips = shown.trips.filter((trip) => forChild.some((rider) => rider.trip_id === trip.id));
@@ -803,10 +808,13 @@ export default function Dashboard() {
                           {running} active {running === 1 ? 'trip' : 'trips'}
                         </p>
                       </div>
-                      <span className="live-status">
-                        <i />
-                        Live
-                      </span>
+                      <div className="map-heading-actions">
+                        <SimulatorButton sim={simulator} />
+                        <span className="live-status">
+                          <i />
+                          Live
+                        </span>
+                      </div>
                     </div>
                     <FleetMap
                       routes={mappedRoutes}
@@ -817,6 +825,7 @@ export default function Dashboard() {
                       onSelect={setSelected}
                     />
                   </section>
+                  <SimulatorPanel sim={simulator} />
                   <section className="panel">
                     <div className="panel-heading">
                       <h2>Vehicles</h2>
@@ -841,6 +850,7 @@ export default function Dashboard() {
                         key={activeTrip.id + activeTrip.vehicle_id}
                         tripId={activeTrip.id}
                         vehicleId={activeTrip.vehicle_id}
+                        autoStart={!isDemoEmail(signInEmail)}
                       />
                     ) : undefined
                   }

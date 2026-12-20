@@ -188,3 +188,19 @@ Local database regression tests cover core access rules, sibling assignments, ch
 | README.md | Run and configuration instructions |
 
 Keep real credentials in local or hosted environment settings. This overview contains no API key values.
+
+## Demo data and bus simulator
+
+- `npm run demo:seed` fills the school with 4 buses (Bus A–D) on 4 Erode routes with road-following
+  paths, 2 classes (5th A, 6th A) of 40 students, one parent per student, a driver and attender per
+  bus and a teacher per class. Every bus carries 20 students. All demo accounts use `@schoollane.test`
+  addresses (no email is sent) and sign in with `DEMO_PASSWORD`. The sign-in list is written to
+  `docs/demo-accounts.md`. `npm run demo:clear` removes all of it.
+- Management sees a **Demo simulator** button on Live fleet (only when demo buses exist). It opens a
+  panel: **Simulate all buses** or one bus at a time, at real time or 5×/10×/20× speed. Each bus starts a
+  trip from its weekly schedule, sends a position every 2 seconds along its road path with an ETA,
+  checks every stop (pickups board, school drop-off), and completes the trip. Parents, crew and
+  teachers watch it live and get the normal alerts. It runs in the management browser tab.
+- Positions go through `/api/demo/gps` (management only). It only accepts demo buses, meaning buses
+  whose driver or attender is a `@schoollane.test` account, so real buses never get simulated positions. Demo crew
+  phones do not start phone GPS on their own, so a real location never fights the simulator.

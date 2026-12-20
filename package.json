@@ -4,12 +4,14 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test tests/database.test.mjs tests/schedules.test.mjs tests/parents.test.mjs tests/stops.test.mjs",
+    "test": "node --test tests/database.test.mjs tests/schedules.test.mjs tests/parents.test.mjs tests/stops.test.mjs tests/simulator.test.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "demo:seed": "node scripts/demo.mjs seed",
+    "demo:clear": "node scripts/demo.mjs clear"
   },
   "keywords": [],
   "author": "",

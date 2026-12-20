@@ -2319,3 +2319,76 @@ a:focus-visible {
 .picker-map .map-attribution {
   z-index: 3;
 }
+
+/* Demo simulator (management, Live fleet) */
+.simulator-panel .panel-heading {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.simulator-speed {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #565c50;
+}
+.simulator-speed select {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #d8d6ca;
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+}
+.simulator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 18px 12px;
+}
+.simulator-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 10px 12px;
+  display: grid;
+  gap: 4px;
+}
+.simulator-lane {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 8px;
+  border-radius: 10px;
+}
+.simulator-lane.running {
+  background: #f3f6ef;
+}
+.simulator-lane-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.simulator-lane-text small {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.simulator-lane.error .simulator-lane-text small {
+  color: #a63d2f;
+}
+.simulator-lane.done .simulator-lane-text small {
+  color: #356048;
+}
+.map-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.simulator-toggle.running {
+  border-color: #9fc29a;
+  background: #eef5ea;
+}

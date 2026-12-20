@@ -4,14 +4,23 @@ import { useEffect, useState } from 'react';
 import { Navigation } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-export default function PhoneGps({ tripId, vehicleId }: { tripId: string; vehicleId: string }) {
+export default function PhoneGps({
+  tripId,
+  vehicleId,
+  autoStart = true,
+}: {
+  tripId: string;
+  vehicleId: string;
+  // Off for demo crew accounts, so a phone's real location does not fight the simulator.
+  autoStart?: boolean;
+}) {
   const [enabled, setEnabled] = useState(false);
   const [status, setStatus] = useState('');
 
   // Start sharing straight away when location is already allowed, so the bus
   // shows on the map without the crew remembering to tap the button.
   useEffect(() => {
-    if (!window.isSecureContext || !navigator.geolocation || !navigator.permissions) return;
+    if (!autoStart || !window.isSecureContext || !navigator.geolocation || !navigator.permissions) return;
     let active = true;
     navigator.permissions
       .query({ name: 'geolocation' })
@@ -22,7 +31,7 @@ export default function PhoneGps({ tripId, vehicleId }: { tripId: string; vehicl
     return () => {
       active = false;
     };
-  }, []);
+  }, [autoStart]);
 
   useEffect(() => {
     const client = supabase;
