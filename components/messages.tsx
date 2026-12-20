@@ -171,7 +171,7 @@ export default function Messages({ rooms, profile }: { rooms: Room[]; profile: P
             </span>
             <span>
               <strong>{item.name}</strong>
-              <small>{item.kind === 'class' ? 'Class group' : 'Vehicle group'}</small>
+              <small>{item.kind === 'class' ? 'Class group' : 'Bus group'}</small>
             </span>
           </button>
         ))}
@@ -198,7 +198,7 @@ export default function Messages({ rooms, profile }: { rooms: Room[]; profile: P
             </span>
             <div>
               <h2>{room.name}</h2>
-              <small>{room.kind === 'class' ? 'Class group' : 'Vehicle group'}</small>
+              <small>{room.kind === 'class' ? 'Class group' : 'Bus group'}</small>
             </div>
           </header>
           <div className="thread-body" role="log" aria-label={`${room.name} messages`}>

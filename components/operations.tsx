@@ -8,10 +8,8 @@ import {
   ChevronDown,
   GraduationCap,
   Mail,
-  MapPin,
   Plus,
   Radio,
-  Route as RouteIcon,
   Upload,
   UsersRound,
   X,
@@ -34,6 +32,8 @@ import { Status, TripTable } from './trips';
 import StaffDialog, { type StaffSelection } from './staff-dialog';
 import RosterUpload from './roster-upload';
 import StopPicker from './stop-picker';
+import RouteManager from './route-manager';
+import { authorizedPost, failureText } from '../lib/api';
 
 export type EditKind =
   | 'vehicle'
@@ -64,28 +64,6 @@ const labels: Record<EditKind, string> = {
   schedule_rider: 'Add student to schedule',
   closure: 'School closure',
 };
-
-function failureText(failure: unknown, fallback = 'Could not save.') {
-  return typeof failure === 'object' && failure && 'message' in failure
-    ? String(failure.message)
-    : fallback;
-}
-
-async function authorizedPost(path: string, body: unknown) {
-  if (!supabase) throw new Error('Supabase is unavailable.');
-  const { data: session } = await supabase.auth.getSession();
-  const response = await fetch(path, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.session?.access_token}`,
-    },
-    body: JSON.stringify(body),
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error ?? 'The request failed.');
-  return result;
-}
 
 export default function Operations({
   view,
@@ -226,64 +204,23 @@ export default function Operations({
               ))}
             </div>
           )}
-          <div className="route-cards">
-            {data.routes.map((route) => (
-              <article className="panel route-card" key={route.id}>
-                <div className="panel-heading">
-                  <span className="square-icon blue" style={{ color: route.color }}>
-                    <RouteIcon size={20} />
-                  </span>
-                  <div>
-                    <h2>{route.name}</h2>
-                    <p>
-                      {route.stops.length} stops ·{' '}
-                      {route.path?.length ? 'Follows roads' : 'Straight-line preview'}
-                    </p>
-                  </div>
-                </div>
-                {manager && route.stops.length >= 2 && (
-                  <button
-                    className="secondary-button"
-                    disabled={!!working}
-                    onClick={() =>
-                      void act('path' + route.id, async () => {
-                        await authorizedPost('/api/routes/path', { routeId: route.id });
-                        return `${route.name} now follows the road network.`;
-                      })
-                    }
-                  >
-                    <RouteIcon size={15} />
-                    {working === 'path' + route.id
-                      ? 'Building…'
-                      : route.path?.length
-                        ? 'Rebuild road route'
-                        : 'Follow roads'}
-                  </button>
-                )}
-                <ol className="route-stops">
-                  {route.stops.map((stop) => (
-                    <li key={stop.id}>
-                      <MapPin size={15} />
-                      {stop.name}
-                    </li>
-                  ))}
-                </ol>
-              </article>
-            ))}
-          </div>
           {actionError && (
             <p className="form-error" role="alert">
               {actionError}
             </p>
           )}
+          <RouteManager data={data} manager={manager} working={working} act={act} onSaved={onSaved} />
           {manager && (
             <section className="panel">
               <div className="panel-heading">
                 <div>
                   <h2>
-                    <CalendarClock size={19} /> Weekly schedules
+                    <CalendarClock size={19} /> Upcoming trips
                   </h2>
-                  <p>Recurring trips are created automatically for the next 14 days.</p>
+                  <p>
+                    Weekly schedules create each day’s trips for the next 14 days. They are listed under their route
+                    above.
+                  </p>
                 </div>
                 <button
                   className="secondary-button"
@@ -293,86 +230,7 @@ export default function Operations({
                   {working === 'generate' ? 'Creating…' : 'Create upcoming trips'}
                 </button>
               </div>
-              {data.schedules.map((schedule) => {
-                const riders = data.schedule_riders.filter((item) => item.schedule_id === schedule.id);
-                const route = data.routes.find((item) => item.id === schedule.route_id);
-                return (
-                  <div className="schedule-row" key={schedule.id}>
-                    <div className="directory-row">
-                      <span className="square-icon blue">
-                        <CalendarClock size={18} />
-                      </span>
-                      <span>
-                        <strong>{schedule.label}</strong>
-                        <small>
-                          {route?.name ?? 'Route'} ·{' '}
-                          {data.vehicles.find((item) => item.id === schedule.vehicle_id)?.label ?? 'Vehicle'} ·{' '}
-                          {schedule.departure_time.slice(0, 5)} ·{' '}
-                          {schedule.weekdays.map((day) => weekdayLabels[day - 1]).join(', ')}
-                          {schedule.ends_on ? ` · until ${schedule.ends_on}` : ''}
-                        </small>
-                      </span>
-                      <small>{riders.length} students</small>
-                      <button
-                        className="secondary-button"
-                        disabled={!!working}
-                        onClick={() =>
-                          void act('active' + schedule.id, async () => {
-                            const result = await supabase!.rpc('set_schedule_active', {
-                              target_schedule: schedule.id,
-                              enable: !schedule.active,
-                            });
-                            if (result.error) throw result.error;
-                            return schedule.active
-                              ? 'Schedule paused. Trips already created are unchanged.'
-                              : 'Schedule resumed.';
-                          })
-                        }
-                      >
-                        {schedule.active ? 'Pause' : 'Resume'}
-                      </button>
-                    </div>
-                    {!!riders.length && (
-                      <ul className="schedule-riders">
-                        {riders.map((rider) => (
-                          <li key={rider.student_id}>
-                            <span>
-                              {data.students.find((item) => item.id === rider.student_id)?.name ?? 'Student'}
-                              <small>
-                                {' '}
-                                · {route?.stops.find((stop) => stop.id === rider.pickup_stop_id)?.name} →{' '}
-                                {route?.stops.find((stop) => stop.id === rider.dropoff_stop_id)?.name}
-                              </small>
-                            </span>
-                            <button
-                              className="plain-button"
-                              disabled={!!working}
-                              onClick={() =>
-                                void act('rider' + rider.student_id, async () => {
-                                  const result = await supabase!
-                                    .from('schedule_riders')
-                                    .delete()
-                                    .eq('schedule_id', rider.schedule_id)
-                                    .eq('student_id', rider.student_id);
-                                  if (result.error) throw result.error;
-                                  return 'Removed from future generated trips. Existing trips keep their roster.';
-                                })
-                              }
-                            >
-                              Remove
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                );
-              })}
-              {!data.schedules.length && (
-                <p className="empty-note">
-                  No weekly schedules yet. Add one to stop creating each day’s trips by hand.
-                </p>
-              )}
+              {!data.closures.length && <p className="empty-note">No school closures coming up.</p>}
               {!!data.closures.length && (
                 <>
                   <h3 className="subheading">
@@ -728,6 +586,8 @@ function EditDialog({
           ? data.schedules.find((schedule) => schedule.id === tripId)?.route_id
           : routeId),
   );
+  // Deleted routes stay only for trip history; they are never offered in forms.
+  const liveRoutes = data.routes.filter((item) => !item.archived_at);
   const options = (values: { id: string; name?: string; label?: string }[]): Option[] =>
     values.map((item) => [item.id, item.name ?? item.label ?? item.id]);
   const select = (
@@ -736,12 +596,13 @@ function EditDialog({
     choices: Option[],
     required = true,
     changed?: (value: string) => void,
+    initial = '',
   ) => (
-    <label>
+    <label key={name + initial}>
       {label}
       <select
         name={name}
-        defaultValue=""
+        defaultValue={initial}
         required={required}
         onChange={(event) => changed?.(event.target.value)}
       >
@@ -890,13 +751,15 @@ function EditDialog({
         )}
         {kind === 'stop' && (
           <>
-            {select('route_id', 'Route', options(data.routes), true, setRouteId)}
+            {select('route_id', 'Route', options(liveRoutes), true, setRouteId)}
             {field('name', 'Stop name')}
             {field('sequence', 'Stop order', 'number', undefined, { min: 1, max: 250 })}
+            <p className="form-hint">If another stop has this number, it and the stops after it move down one.</p>
             <StopPicker
+              colors={Object.fromEntries(liveRoutes.map((item) => [item.id, item.color]))}
               nearby={
                 data.routes.find((item) => item.id === routeId)?.stops ??
-                data.routes.flatMap((item) => item.stops)
+                liveRoutes.flatMap((item) => item.stops)
               }
             />
           </>
@@ -904,7 +767,7 @@ function EditDialog({
         {kind === 'trip' && (
           <>
             {field('label', 'Trip name', 'text', 'Afternoon drop-off')}
-            {select('route_id', 'Route', options(data.routes), true, setRouteId)}
+            {select('route_id', 'Route', options(liveRoutes), true, setRouteId)}
             {select(
               'vehicle_id',
               'Vehicle',
@@ -921,8 +784,15 @@ function EditDialog({
         {kind === 'schedule' && (
           <>
             {field('label', 'Schedule name', 'text', 'Afternoon drop-off')}
-            {select('route_id', 'Route', options(data.routes), true, setRouteId)}
-            {select('vehicle_id', 'Vehicle', options(data.vehicles.filter((vehicle) => vehicle.available)))}
+            {select('route_id', 'Route', options(liveRoutes), true, setRouteId)}
+            {select(
+              'vehicle_id',
+              route?.vehicle_id ? 'Vehicle (the route’s fixed bus is picked)' : 'Vehicle',
+              options(data.vehicles.filter((vehicle) => vehicle.available)),
+              true,
+              undefined,
+              route?.vehicle_id ?? '',
+            )}
             <fieldset className="weekday-picker">
               <legend>Runs on</legend>
               {weekdayLabels.map((day, index) => (

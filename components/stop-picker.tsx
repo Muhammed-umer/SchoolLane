@@ -5,6 +5,7 @@ import { Link2, LocateFixed, MapPin, Minus, Plus, Search } from 'lucide-react';
 import { coordinatesFrom, isShortMapsLink, type LatLng } from '../lib/maps-link';
 import type { Stop } from '../lib/model';
 import { supabase } from '../lib/supabase';
+import { useMapGestures } from './map-gestures';
 
 const tileSize = 256;
 
@@ -28,23 +29,35 @@ type Place = { name: string; lat: number; lng: number };
 
 // Choose a stop location four ways: tap the map, search an address, use this
 // phone's GPS, or paste a Google Maps link. The result fills the lat/lng fields.
-export default function StopPicker({ nearby }: { nearby: Stop[] }) {
+export default function StopPicker({
+  nearby,
+  colors = {},
+  initial,
+}: {
+  nearby: Stop[];
+  // An existing stop's location, when editing it.
+  initial?: LatLng;
+  // Route colour by route id, so existing stops show in their bus's colour.
+  colors?: Record<string, string>;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; cx: number; cy: number; moved: boolean } | null>(null);
-  const start =
-    nearby.length > 0
+  const start = initial
+    ? initial
+    : nearby.length > 0
       ? {
           lat: nearby.reduce((sum, stop) => sum + stop.lat, 0) / nearby.length,
           lng: nearby.reduce((sum, stop) => sum + stop.lng, 0) / nearby.length,
         }
       : null;
-  const [zoom, setZoom] = useState(start ? 14 : 4);
-  const [center, setCenter] = useState(() => project(start ?? { lat: 20.5937, lng: 78.9629 }, start ? 14 : 4));
+  const firstZoom = initial ? 16 : start ? 14 : 4;
+  const [zoom, setZoom] = useState(firstZoom);
+  const [center, setCenter] = useState(() => project(start ?? { lat: 20.5937, lng: 78.9629 }, firstZoom));
   const [width, setWidth] = useState(480);
   const height = 240;
-  const [point, setPoint] = useState<LatLng | null>(null);
-  const [lat, setLat] = useState('');
-  const [lng, setLng] = useState('');
+  const [point, setPoint] = useState<LatLng | null>(initial ?? null);
+  const [lat, setLat] = useState(initial ? String(initial.lat) : '');
+  const [lng, setLng] = useState(initial ? String(initial.lng) : '');
   const [query, setQuery] = useState('');
   const [places, setPlaces] = useState<Place[]>([]);
   const [link, setLink] = useState('');
@@ -68,6 +81,26 @@ export default function StopPicker({ nearby }: { nearby: Stop[] }) {
     setCenter(project(next, level));
     setStatus(message ?? '');
   }
+
+  // Pinch or wheel zoom: one level around the fingers or cursor, keeping that spot in place.
+  const view = useRef({ zoom, center, width });
+  view.current = { zoom, center, width };
+  const gestures = useMapGestures(
+    panel,
+    (step, x, y) => {
+      const { zoom: level, center: middle, width: across } = view.current;
+      const next = Math.max(3, Math.min(19, level + step));
+      if (next === level) return;
+      const factor = 2 ** (next - level);
+      const worldX = middle.x - across / 2 + x;
+      const worldY = middle.y - height / 2 + y;
+      setZoom(next);
+      setCenter({ x: worldX * factor - x + across / 2, y: worldY * factor - y + height / 2 });
+    },
+    () => {
+      press.current = null;
+    },
+  );
 
   function changeZoom(level: number) {
     const next = Math.max(3, Math.min(19, level));
@@ -234,7 +267,7 @@ export default function StopPicker({ nearby }: { nearby: Stop[] }) {
         className="picker-map"
         style={{ height }}
         onPointerDown={(event) => {
-          if ((event.target as HTMLElement).closest('button')) return;
+          if (gestures.active() || (event.target as HTMLElement).closest('button')) return;
           press.current = { x: event.clientX, y: event.clientY, cx: center.x, cy: center.y, moved: false };
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
@@ -269,7 +302,7 @@ export default function StopPicker({ nearby }: { nearby: Stop[] }) {
               key={stop.id}
               className="picker-stop"
               title={`${stop.sequence}. ${stop.name}`}
-              style={{ left: at.x - origin.x, top: at.y - origin.y }}
+              style={{ left: at.x - origin.x, top: at.y - origin.y, background: colors[stop.route_id] }}
             >
               {stop.sequence}
             </span>

@@ -609,27 +609,65 @@ a:focus-visible {
   font-size: 11px;
   pointer-events: none;
 }
+.map-pins {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 2;
+}
+/* A bus: a small rounded body in the route colour, turned to follow the road, gliding between
+   GPS updates. The letter tag stays upright. */
 .map-pin {
   --pin: #345d43;
+  --heading: 0deg;
   position: absolute;
-  z-index: 2;
-  transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 3px solid #fff;
-  border-radius: 50%;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+  transition:
+    left 2s linear,
+    top 2s linear;
+}
+.map-pin-body {
+  position: relative;
+  width: 34px;
+  height: 17px;
+  border: 2.5px solid #fff;
+  border-radius: 5px 9px 9px 5px;
   background: var(--pin);
-  color: #fff;
-  box-shadow: 0 2px 8px #1d2b2155;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 2px 7px #1d2b2166;
+  transform: rotate(var(--heading));
+  transition: transform 0.6s ease;
+}
+/* Windscreen at the front (the direction of travel) and a row of windows. */
+.map-pin-body::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  right: 2px;
+  width: 4px;
+  border-radius: 2px;
+  background: #ffffffdd;
+}
+.map-pin-body::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  right: 9px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffffff88;
 }
 .map-pin-tag {
   position: absolute;
-  top: -7px;
-  right: -9px;
+  top: -4px;
+  right: -6px;
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
@@ -645,11 +683,18 @@ a:focus-visible {
 }
 .map-pin.selected {
   z-index: 3;
-  transform: translate(-50%, -50%) scale(1.2);
+}
+.map-pin.selected .map-pin-body {
   box-shadow: 0 0 0 4px #ffffffcc, 0 3px 12px #1d2b2177;
 }
-.map-pin:hover {
-  box-shadow: 0 2px 12px #1d2b2188;
+.map-pin:hover .map-pin-body {
+  box-shadow: 0 2px 12px #1d2b2199;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-pin,
+  .map-pin-body {
+    transition: none;
+  }
 }
 .map-mode,
 .map-attribution {
@@ -2522,4 +2567,406 @@ a:focus-visible {
 .bus-picker small {
   color: var(--muted);
   font-size: 12px;
+}
+
+/* Live fleet map in full screen */
+.fleet-map.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  height: 100dvh;
+  border-radius: 0;
+}
+.fleet-map.expanded .map-mode {
+  top: max(12px, env(safe-area-inset-top, 0px));
+}
+.fleet-map.expanded .map-show-all {
+  top: calc(max(12px, env(safe-area-inset-top, 0px)) + 32px);
+}
+.fleet-map.expanded .map-controls {
+  bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+}
+.fleet-map.expanded .map-controls button {
+  width: 40px;
+  height: 40px;
+}
+
+/* Routes & stops: route picker, stop list with students per stop, fixed bus */
+.route-picker {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.route-chip {
+  --route: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-width: 190px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--route);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+}
+.route-chip:hover {
+  background: #f8f8f2;
+}
+.route-chip.active {
+  border-color: var(--route);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--route) 30%, transparent);
+}
+.route-chip i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--route);
+}
+.route-chip i.live {
+  animation: route-live 1.6s ease-in-out infinite;
+}
+@keyframes route-live {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--route) 25%, transparent);
+  }
+}
+.route-chip span {
+  display: grid;
+  gap: 2px;
+}
+.route-chip strong {
+  font-size: 13px;
+}
+.route-chip small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.route-detail .panel-heading {
+  flex-wrap: wrap;
+}
+.route-detail .square-icon {
+  background: color-mix(in srgb, var(--route) 14%, #fff);
+}
+.route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+.danger-button {
+  color: #9f2636;
+}
+.danger-button:not(:disabled):hover {
+  border-color: #f0b7bf;
+  background: #fde9ec;
+}
+.primary-button.danger-fill {
+  background: #a3263a;
+  border-color: #a3263a;
+}
+.primary-button.danger-fill:disabled {
+  opacity: 0.5;
+}
+.route-lock {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #fff6dd;
+  color: #6b4a07;
+  font-size: 13px;
+  font-weight: 700;
+}
+.route-bus {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.route-bus > div {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fbfbf7;
+}
+.route-bus h4 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.route-bus p {
+  margin: 0;
+  font-weight: 800;
+}
+.route-bus small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.route-bus-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.route-bus-form select {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.route-today {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route-today li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.route-today li > svg {
+  flex: none;
+  color: var(--route);
+}
+.route-today span {
+  display: grid;
+}
+.route-today strong {
+  font-size: 13px;
+}
+.route-today li.running strong::after {
+  content: ' ● live';
+  color: #1d8a4a;
+  font-size: 11px;
+}
+.route-today li.completed {
+  opacity: 0.7;
+}
+.stop-list {
+  display: grid;
+  gap: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.stop-list > li {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+.stop-list > li:last-child {
+  border-bottom: 0;
+}
+/* The route line joining the stop numbers. */
+.stop-list > li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 23px;
+  width: 3px;
+  background: var(--route);
+  opacity: 0.35;
+}
+.stop-list > li:first-child::before {
+  top: 24px;
+}
+.stop-list > li:last-child::before {
+  bottom: calc(100% - 24px);
+}
+.stop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stop-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 8px 10px 10px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.stop-main:hover {
+  background: #f8f8f2;
+}
+.stop-main > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.stop-main strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stop-main small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.stop-number {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--route);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--route) 40%, transparent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+}
+.stop-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.stop-list > li.open .stop-chevron {
+  transform: rotate(180deg);
+}
+.stop-tools {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.stop-tools .icon-button {
+  width: 32px;
+  height: 32px;
+}
+.stop-tools .icon-button:disabled {
+  opacity: 0.35;
+}
+.stop-detail {
+  display: grid;
+  gap: 12px;
+  padding: 2px 10px 14px 52px;
+}
+.stop-detail .empty-note {
+  margin: 0;
+}
+.stop-students h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.stop-students h4 small {
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--route) 15%, #fff);
+  color: var(--ink);
+  font-size: 11px;
+}
+.stop-students ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stop-students li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.stop-students li span {
+  display: grid;
+  min-width: 0;
+}
+.stop-students li strong {
+  font-size: 13px;
+}
+.stop-students li small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.paused-tag {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #eee;
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+}
+.colour-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.colour-choices legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.colour-choices label {
+  position: relative;
+  cursor: pointer;
+}
+.colour-choices input {
+  position: absolute;
+  opacity: 0;
+}
+.colour-choices label > span:first-of-type {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.colour-choices input:checked + span {
+  box-shadow: 0 0 0 3px var(--ink);
+}
+.colour-choices input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .stop-detail {
+    padding-left: 12px;
+  }
+  .stop-tools .icon-button {
+    width: 28px;
+  }
+  .route-actions {
+    margin-left: 0;
+    width: 100%;
+  }
 }

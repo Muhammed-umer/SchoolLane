@@ -106,10 +106,12 @@ test('schedules generate trips, approach alerts fire once, and trackers feed run
     assert.equal((await rows('select record_eta($1,$2,7) as ok', [today, id(42)]))[0].ok, true);
     assert.ok((await rows('select eta_updated_at from trips where id = $1', [today]))[0].eta_updated_at);
 
-    // Saved road geometry is cleared when the stop list changes.
+    // Saved road geometry survives a rename but is cleared when a stop moves.
     await db.query(`select save_route_path($1,'[[45.5,-122.65],[45.51,-122.64],[45.52,-122.63]]'::jsonb)`, [id(40)]);
     assert.ok((await rows('select path from routes where id = $1', [id(40)]))[0].path);
     await db.query(`update route_stops set name = 'Oak Street' where id = $1`, [id(42)]);
+    assert.ok((await rows('select path from routes where id = $1', [id(40)]))[0].path);
+    await db.query(`update route_stops set lat = lat + 0.001 where id = $1`, [id(42)]);
     assert.equal((await rows('select path from routes where id = $1', [id(40)]))[0].path, null);
 
     // Tracker hashes stay hidden from signed-in users; management sees status only.

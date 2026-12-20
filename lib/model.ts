@@ -16,6 +16,10 @@ export type Route = {
   color: string;
   stops: Stop[];
   path?: [number, number][] | null;
+  // Set when a route with trip history was deleted: kept for past trips, hidden everywhere else.
+  archived_at?: string | null;
+  // The bus that normally drives this route; new schedules on it use this bus.
+  vehicle_id?: string | null;
 };
 export type Stop = Point & { id: string; route_id: string; name: string; sequence: number };
 export type Trip = {

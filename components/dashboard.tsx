@@ -496,12 +496,24 @@ export default function Dashboard() {
     (rider) => rider.status === 'boarded' && currentTrips.some((trip) => trip.id === rider.trip_id),
   ).length;
   const heading = parent && view === 'overview' ? 'Your school rides' : pageInfo[view][0];
+  // Each role only belongs to some groups (see room_member in the database), so say which.
+  const messagesInfo: Record<string, string> = {
+    management: 'Message every class group and bus group in your school.',
+    teacher: 'Message the parents in your class group.',
+    driver: 'Message your bus group: the attender, the school and the parents of students on your bus.',
+    attendant: 'Message your bus group: the driver, the school and the parents of students on your bus.',
+    parent: 'Message your child’s class group and bus group.',
+  };
   const description =
-    parent && view === 'overview' ? 'Follow each child’s bus and arrival updates.' : pageInfo[view][1];
+    parent && view === 'overview'
+      ? 'Follow each child’s bus and arrival updates.'
+      : view === 'messages'
+        ? (messagesInfo[profile.role] ?? pageInfo.messages[1])
+        : pageInfo[view][1];
   const mappedRoutes =
     parent && activeTrip
       ? shown.routes.filter((route) => route.id === activeTrip.route_id)
-      : shown.routes;
+      : shown.routes.filter((route) => !route.archived_at);
 
   // Monitoring one bus on Live fleet: its current trip (running, else today's next, else latest),
   // or the trip picked for it. The map then shows only that bus and its route, and follows it.
@@ -539,8 +551,10 @@ export default function Dashboard() {
     const routeId = trip?.route_id ?? shown.schedules.find((plan) => plan.vehicle_id === vehicleId)?.route_id;
     return shown.routes.find((route) => route.id === routeId)?.color ?? '#9aa391';
   };
+  // Staff with one bus (driver, attender) get "Route view" / "Follow Bus A" instead of a list.
+  const singleBus = shown.vehicles.length === 1;
   const busPicker =
-    !parent && shown.vehicles.length > 1 ? (
+    !parent && shown.vehicles.length > 0 ? (
       <div className="bus-picker">
         <span className="bus-picker-label">Monitor</span>
         <div className="bus-picker-options" role="group" aria-label="Choose a bus to monitor">
@@ -550,7 +564,7 @@ export default function Dashboard() {
             aria-pressed={!watched}
             onClick={() => setFocusBus('')}
           >
-            All buses
+            {singleBus ? 'Route view' : 'All buses'}
           </button>
           {shown.vehicles.map((vehicle) => {
             const live = busTrips(vehicle.id).some((trip) => trip.status === 'running');
@@ -567,7 +581,7 @@ export default function Dashboard() {
                 }}
               >
                 <i style={{ background: busColor(vehicle.id) }} className={live ? 'live' : ''} />
-                {vehicle.label}
+                {singleBus ? `Follow ${vehicle.label}` : vehicle.label}
               </button>
             );
           })}
@@ -913,6 +927,7 @@ export default function Dashboard() {
                       follow={!!watched}
                       focusLabel={watched?.label}
                       onShowAll={() => setFocusBus('')}
+                      showAllLabel={singleBus ? 'Route view' : 'Show all buses'}
                     />
                   </section>
                   <SimulatorPanel sim={simulator} />
