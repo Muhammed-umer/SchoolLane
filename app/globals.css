@@ -2970,3 +2970,75 @@ a:focus-visible {
     width: 100%;
   }
 }
+
+/* Trip roster grouped by pickup stop */
+.riders h3 small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.roster-stop {
+  border-bottom: 1px solid var(--line);
+}
+.roster-stop:last-child {
+  border-bottom: 0;
+}
+.roster-stop summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 2px;
+  cursor: pointer;
+  list-style: none;
+}
+.roster-stop summary::-webkit-details-marker {
+  display: none;
+}
+.roster-stop summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 3px auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+  flex: none;
+}
+.roster-stop[open] summary::after {
+  transform: rotate(225deg);
+  margin-bottom: -3px;
+}
+.roster-stop summary > svg {
+  flex: none;
+  color: var(--accent);
+}
+.roster-stop summary span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.roster-stop summary strong {
+  font-size: 12px;
+}
+.roster-stop summary small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.roster-stop summary em {
+  padding: 2px 8px;
+  border-radius: 9px;
+  background: #e3f0e6;
+  color: var(--accent);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.roster-stop .rider {
+  padding-left: 22px;
+}
+.roster-stop .rider:last-child {
+  border-bottom: 0;
+}

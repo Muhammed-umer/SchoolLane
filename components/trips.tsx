@@ -157,52 +157,17 @@ export function TripDetails({
         </>
       )}
       {!!riders.length && (
-        <div className="riders">
-          <h3>
-            <Users size={17} /> Trip roster
-          </h3>
-          {riders.map((rider) => (
-            <div className="rider" key={rider.id}>
-              <div>
-                <strong>{nameOf(rider)}</strong>
-                <small>
-                  {stops.find((item) => item.id === rider.dropoff_stop_id)?.name ?? 'Assigned stop'}
-                </small>
-              </div>
-              <div>
-                <Status status={rider.status} />
-                {rider.status === 'absent' && rider.absence_reported_by && <small>Parent: not travelling</small>}
-                {rider.home_confirmed_at && <small>Home arrival confirmed</small>}
-                {onHome && rider.status === 'dropped_off' && !rider.home_confirmed_at && (
-                  <div>
-                    <button className="plain-button" onClick={() => void onHome(rider)}>
-                      Confirm home arrival
-                    </button>
-                  </div>
-                )}
-                {onRider &&
-                  (rider.status === 'expected' ||
-                    (canDropOff && rider.status === 'boarded' && trip.status === 'running')) && (
-                    <div className="rider-actions">
-                      {rider.status === 'expected' && (
-                        <button className="plain-button" onClick={() => void onRider(rider, 'absent')}>
-                          Absent
-                        </button>
-                      )}
-                      <button
-                        className="plain-button"
-                        onClick={() =>
-                          void onRider(rider, rider.status === 'expected' ? 'boarded' : 'dropped_off')
-                        }
-                      >
-                        {rider.status === 'expected' ? 'Boarded' : 'Confirm drop-off'}
-                      </button>
-                    </div>
-                  )}
-              </div>
-            </div>
-          ))}
-        </div>
+        <Roster
+          key={trip.id}
+          trip={trip}
+          data={data}
+          riders={riders}
+          stops={stops}
+          nextStopId={checkStop?.id}
+          canDropOff={canDropOff}
+          onRider={onRider}
+          onHome={onHome}
+        />
       )}
     </section>
   );
@@ -428,6 +393,133 @@ export function TripTable({
         </tbody>
       </table>
       {!trips.length && <p className="empty-note">No trips scheduled.</p>}
+    </div>
+  );
+}
+
+// The trip's attendance list: everyone's status, grouped by pickup stop in route order. Each
+// stop is collapsed to a count line; the stop the bus is heading to opens by itself. A short
+// roster (a parent's own children) is shown as a plain list.
+function Roster({
+  trip,
+  data,
+  riders,
+  stops,
+  nextStopId,
+  canDropOff,
+  onRider,
+  onHome,
+}: {
+  trip: Trip;
+  data: Snapshot;
+  riders: Rider[];
+  stops: Stop[];
+  nextStopId?: string;
+  canDropOff: boolean;
+  onRider?: (rider: Rider, status: Rider['status']) => Promise<void>;
+  onHome?: (rider: Rider) => Promise<void>;
+}) {
+  const student = (rider: Rider) => data.students.find((item) => item.id === rider.student_id);
+  const lastStop = stops[stops.length - 1];
+  const count = (list: Rider[], status: Rider['status']) => list.filter((item) => item.status === status).length;
+  const summary = (list: Rider[]) =>
+    [
+      count(list, 'expected') && `${count(list, 'expected')} waiting`,
+      count(list, 'boarded') && `${count(list, 'boarded')} on board`,
+      count(list, 'dropped_off') && `${count(list, 'dropped_off')} dropped off`,
+      count(list, 'absent') && `${count(list, 'absent')} absent`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  const byRoll = (a: Rider, b: Rider) =>
+    (Number.parseInt(student(a)?.roll_number ?? '', 10) || Infinity) -
+      (Number.parseInt(student(b)?.roll_number ?? '', 10) || Infinity) ||
+    (student(a)?.name ?? '').localeCompare(student(b)?.name ?? '');
+  const row = (rider: Rider) => {
+    const kid = student(rider);
+    const details = [
+      data.classes.find((item) => item.id === kid?.class_id)?.name,
+      kid?.roll_number ? `Roll ${kid.roll_number}` : '',
+      // Everyone usually gets off at school; only say so when it is somewhere else.
+      rider.dropoff_stop_id !== lastStop?.id
+        ? `Drops at ${stops.find((item) => item.id === rider.dropoff_stop_id)?.name ?? 'assigned stop'}`
+        : '',
+    ].filter(Boolean);
+    return (
+      <div className="rider" key={rider.id}>
+        <div>
+          <strong>{kid?.name ?? 'Assigned student'}</strong>
+          {!!details.length && <small>{details.join(' · ')}</small>}
+        </div>
+        <div>
+          <Status status={rider.status} />
+          {rider.status === 'absent' && rider.absence_reported_by && <small>Parent: not travelling</small>}
+          {rider.home_confirmed_at && <small>Home arrival confirmed</small>}
+          {onHome && rider.status === 'dropped_off' && !rider.home_confirmed_at && (
+            <div>
+              <button className="plain-button" onClick={() => void onHome(rider)}>
+                Confirm home arrival
+              </button>
+            </div>
+          )}
+          {onRider &&
+            (rider.status === 'expected' || (canDropOff && rider.status === 'boarded' && trip.status === 'running')) && (
+              <div className="rider-actions">
+                {rider.status === 'expected' && (
+                  <button className="plain-button" onClick={() => void onRider(rider, 'absent')}>
+                    Absent
+                  </button>
+                )}
+                <button
+                  className="plain-button"
+                  onClick={() => void onRider(rider, rider.status === 'expected' ? 'boarded' : 'dropped_off')}
+                >
+                  {rider.status === 'expected' ? 'Boarded' : 'Confirm drop-off'}
+                </button>
+              </div>
+            )}
+        </div>
+      </div>
+    );
+  };
+  const groups = [
+    ...stops.map((stop) => ({
+      id: stop.id,
+      title: `${stop.sequence}. ${stop.name}`,
+      list: riders.filter((item) => item.pickup_stop_id === stop.id).sort(byRoll),
+    })),
+    {
+      id: 'other',
+      title: 'Other pickups',
+      list: riders.filter((item) => !stops.some((stop) => stop.id === item.pickup_stop_id)).sort(byRoll),
+    },
+  ].filter((group) => group.list.length);
+
+  return (
+    <div className="riders">
+      <h3>
+        <Users size={17} /> Trip roster
+        <small>
+          {riders.length} student{riders.length === 1 ? '' : 's'} · {summary(riders)}
+        </small>
+      </h3>
+      {riders.length <= 3
+        ? riders.map(row)
+        : groups.map((group) => (
+            <details className="roster-stop" key={group.id} open={group.id === nextStopId}>
+              <summary>
+                <MapPin size={14} aria-hidden="true" />
+                <span>
+                  <strong>{group.title}</strong>
+                  <small>
+                    {group.list.length} pickup{group.list.length === 1 ? '' : 's'} · {summary(group.list)}
+                  </small>
+                </span>
+                {group.id === nextStopId && <em>Next stop</em>}
+              </summary>
+              {group.list.map(row)}
+            </details>
+          ))}
     </div>
   );
 }

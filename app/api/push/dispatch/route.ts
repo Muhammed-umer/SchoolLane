@@ -1,5 +1,6 @@
 import { sendNotification, type PushSubscription } from 'web-push';
 import { serviceClient, sharedSecret } from '../../../../lib/server';
+import { closeStaleTrips } from '../../../../lib/stale-trips';
 
 type Delivery = {
   notification_id: string;
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Push delivery is unconfigured.' }, { status: 503 });
   if (!sharedSecret(request, process.env.NOTIFICATION_WORKER_SECRET))
     return Response.json({ error: 'Unauthorized.' }, { status: 401 });
+  // This job runs every minute, so forgotten trips also end soon after midnight here.
+  await closeStaleTrips(admin).catch(() => undefined);
   const claim = await admin.rpc('claim_push_deliveries', { batch_size: 30 });
   if (claim.error) return Response.json({ error: 'Could not claim notifications.' }, { status: 500 });
   const outcomes = new Map<string, string>();
